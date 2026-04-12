@@ -1,4 +1,4 @@
-import 'package:contrapp/helpers/contract_state.dart';
+import 'package:contrapp/main_helpers/contract_state.dart';
 import 'package:contrapp/object/contract_calendar.dart';
 import 'package:contrapp/object/machine.dart';
 

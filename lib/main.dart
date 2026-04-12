@@ -1,5 +1,5 @@
-import 'package:contrapp/helpers/contract_state.dart';
-import 'package:contrapp/helpers/contract_storage.dart';
+import 'package:contrapp/main_helpers/contract_state.dart';
+import 'package:contrapp/main_helpers/contract_storage.dart';
 import 'package:contrapp/object/equip_list.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_window_close/flutter_window_close.dart';
@@ -12,10 +12,10 @@ import 'pages/equip_page.dart';
 import 'pages/home_page.dart';
 import 'pages/recap_page.dart';
 
-export 'package:contrapp/helpers/contract_address_helpers.dart';
-export 'package:contrapp/helpers/contract_state.dart';
-export 'package:contrapp/helpers/contract_storage.dart';
-export 'package:contrapp/helpers/contract_totals.dart';
+export 'package:contrapp/main_helpers/contract_address_helpers.dart';
+export 'package:contrapp/main_helpers/contract_state.dart';
+export 'package:contrapp/main_helpers/contract_storage.dart';
+export 'package:contrapp/main_helpers/contract_totals.dart';
 
 final RouteObserver<PageRoute> routeObserver = RouteObserver<PageRoute>();
 final GlobalKey<NavigatorState> navigatorKey = GlobalKey<NavigatorState>();

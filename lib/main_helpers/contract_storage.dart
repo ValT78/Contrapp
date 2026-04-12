@@ -1,9 +1,9 @@
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:contrapp/helpers/contract_address_helpers.dart';
-import 'package:contrapp/helpers/contract_state.dart';
-import 'package:contrapp/helpers/contract_totals.dart';
+import 'package:contrapp/main_helpers/contract_address_helpers.dart';
+import 'package:contrapp/main_helpers/contract_state.dart';
+import 'package:contrapp/main_helpers/contract_totals.dart';
 import 'package:contrapp/object/equipment.dart';
 import 'package:file_picker/file_picker.dart';
 

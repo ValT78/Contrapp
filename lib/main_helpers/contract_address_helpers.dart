@@ -1,4 +1,4 @@
-import 'package:contrapp/helpers/contract_state.dart';
+import 'package:contrapp/main_helpers/contract_state.dart';
 
 String normalizeContractorAddress(String value) {
   return value
