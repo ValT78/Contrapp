@@ -1,4 +1,4 @@
-import 'package:contrapp/common_tiles/super_title.dart';
+import 'package:contrapp/common_tiles/reorder_controls.dart';
 import 'package:contrapp/main.dart';
 import 'package:contrapp/object/annex.dart';
 import 'package:flutter/material.dart';
@@ -154,7 +154,7 @@ class _AnnexSubtitleCard extends StatelessWidget {
             ),
             child: Row(
               children: [
-                _buildReorderControls(
+                ReorderControls(
                   canMoveUp: index > 0,
                   canMoveDown: index < totalCount - 1,
                   moveUp: () {
@@ -264,7 +264,7 @@ class _AnnexRemarkTile extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          _buildReorderControls(
+          ReorderControls(
             canMoveUp: index > 0,
             canMoveDown: index < totalCount - 1,
             moveUp: () {
@@ -361,33 +361,6 @@ Widget _buildTextField({
         ),
       ),
     ),
-  );
-}
-
-Widget _buildReorderControls({
-  required bool canMoveUp,
-  required bool canMoveDown,
-  required VoidCallback moveUp,
-  required VoidCallback moveDown,
-  required Color enabledColor,
-  required Color disabledColor,
-}) {
-  return Column(
-    mainAxisSize: MainAxisSize.min,
-    children: [
-      IconButton(
-        icon: const Icon(Icons.keyboard_arrow_up),
-        color: canMoveUp ? enabledColor : disabledColor,
-        onPressed: canMoveUp ? moveUp : null,
-        constraints: const BoxConstraints(maxHeight: 30, maxWidth: 50),
-      ),
-      IconButton(
-        icon: const Icon(Icons.keyboard_arrow_down),
-        color: canMoveDown ? enabledColor : disabledColor,
-        onPressed: canMoveDown ? moveDown : null,
-        constraints: const BoxConstraints(maxHeight: 30, maxWidth: 50),
-      ),
-    ],
   );
 }
 

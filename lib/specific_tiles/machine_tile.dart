@@ -1,4 +1,5 @@
 import 'package:contrapp/common_tiles/bouncy_action_button.dart';
+import 'package:contrapp/common_tiles/reorder_controls.dart';
 import 'package:contrapp/common_tiles/super_title.dart';
 import 'package:contrapp/common_tiles/variable_indicator.dart';
 import 'package:contrapp/object/equipment.dart';
@@ -36,7 +37,7 @@ class MachineTile extends StatelessWidget {
           color: Colors.transparent, // Important pour voir l'effet d'encre
           child: Row(
             children: [
-              _buildReorderControls(
+              ReorderControls(
                 canMoveUp: canMoveUp,
                 canMoveDown: canMoveDown,
                 moveUp: () => equipPicked.moveMachineUp(equip, machine),
@@ -87,7 +88,8 @@ class MachineTile extends StatelessWidget {
                         Positioned.fill(
                           child: InkWell(
                             onTap: () {
-                              _showInformationMachinePopUp(context, equip, machine, screenWidth);
+                              _showInformationMachinePopUp(
+                                  context, equip, machine, screenWidth);
                             },
                             splashColor:
                                 Colors.deepPurple.withValues(alpha: 0.2),
@@ -193,33 +195,8 @@ class MachineTile extends StatelessWidget {
     );
   }
 
-  Widget _buildReorderControls({
-    required bool canMoveUp,
-    required bool canMoveDown,
-    required VoidCallback moveUp,
-    required VoidCallback moveDown,
-  }) {
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        IconButton(
-          icon: const Icon(Icons.keyboard_arrow_up),
-          color: canMoveUp ? Colors.black : Colors.black26,
-          onPressed: canMoveUp ? moveUp : null,
-          constraints: BoxConstraints(maxHeight: 30, maxWidth: 50),
-        ),
-        IconButton(
-          icon: const Icon(Icons.keyboard_arrow_down),
-          color: canMoveDown ? Colors.black : Colors.black26,
-          onPressed: canMoveDown ? moveDown : null,
-          constraints: BoxConstraints(maxHeight: 30, maxWidth: 50),
-        ),
-      ],
-    );
-  }
-
-  void _showInformationMachinePopUp(BuildContext context, Equipment equip, Machine machine,
-      double screenWidth) {
+  void _showInformationMachinePopUp(BuildContext context, Equipment equip,
+      Machine machine, double screenWidth) {
     FocusNode focusNode = FocusNode();
     TextEditingController informationController = TextEditingController();
     showDialog(

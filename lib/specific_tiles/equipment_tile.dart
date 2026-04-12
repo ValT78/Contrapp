@@ -1,6 +1,7 @@
 import 'package:contrapp/object/equipment.dart';
 import 'package:contrapp/pages/operation_page.dart';
 import 'package:contrapp/main.dart';
+import 'package:contrapp/common_tiles/reorder_controls.dart';
 import 'package:contrapp/specific_tiles/machine_tile.dart';
 import 'package:flutter/material.dart';
 import 'package:contrapp/object/machine.dart';
@@ -14,8 +15,8 @@ class EquipmentTile extends StatelessWidget {
     double scaleWidth = MediaQuery.of(context).size.width / 1920;
     final int equipmentIndex = equipPicked.equipList.indexOf(equip);
     final bool canMoveUp = equipmentIndex > 0;
-    final bool canMoveDown =
-        equipmentIndex != -1 && equipmentIndex < equipPicked.equipList.length - 1;
+    final bool canMoveDown = equipmentIndex != -1 &&
+        equipmentIndex < equipPicked.equipList.length - 1;
 
     return Container(
       margin: const EdgeInsets.symmetric(vertical: 4.0), // Marge légère
@@ -31,17 +32,18 @@ class EquipmentTile extends StatelessWidget {
           Container(
             padding: const EdgeInsets.fromLTRB(8.0, 0, 0, 0),
             decoration: BoxDecoration(
-              color: const Color.fromARGB(
-                  255, 12, 57, 126),
+              color: const Color.fromARGB(255, 12, 57, 126),
               borderRadius: BorderRadius.circular(8.0), // Coins arrondis
             ),
             child: Row(
               children: [
-                _buildReorderControls(
+                ReorderControls(
                   canMoveUp: canMoveUp,
                   canMoveDown: canMoveDown,
                   moveUp: () => equipPicked.moveEquipmentUp(equip),
                   moveDown: () => equipPicked.moveEquipmentDown(equip),
+                  enabledColor: Colors.white,
+                  disabledColor: Colors.white38,
                 ),
                 Container(
                   margin: const EdgeInsets.only(left: 8),
@@ -272,31 +274,6 @@ class EquipmentTile extends StatelessWidget {
           equipment: equip,
         ),
       ),
-    );
-  }
-
-  Widget _buildReorderControls({
-    required bool canMoveUp,
-    required bool canMoveDown,
-    required VoidCallback moveUp,
-    required VoidCallback moveDown,
-  }) {
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        IconButton(
-          icon: const Icon(Icons.keyboard_arrow_up),
-          color: canMoveUp ? Colors.white : Colors.white38,
-          onPressed: canMoveUp ? moveUp : null,
-          constraints: BoxConstraints(maxHeight: 30, maxWidth: 50),
-        ),
-        IconButton(
-          icon: const Icon(Icons.keyboard_arrow_down),
-          color: canMoveDown ? Colors.white : Colors.white38,
-          onPressed: canMoveDown ? moveDown : null,
-          constraints: BoxConstraints(maxHeight: 30, maxWidth: 50),
-        ),
-      ],
     );
   }
 }

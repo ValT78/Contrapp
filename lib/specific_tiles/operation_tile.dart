@@ -1,4 +1,5 @@
 import 'package:contrapp/common_tiles/variable_indicator.dart';
+import 'package:contrapp/common_tiles/reorder_controls.dart';
 import 'package:flutter/material.dart';
 import 'package:contrapp/common_tiles/custom_form_field.dart';
 import 'package:contrapp/object/operation.dart';
@@ -29,10 +30,8 @@ class OperationTile extends StatefulWidget {
 }
 
 class OperationTileState extends State<OperationTile> {
-
   @override
   void initState() {
-
     super.initState();
   }
 
@@ -46,10 +45,15 @@ class OperationTileState extends State<OperationTile> {
         borderRadius: BorderRadius.circular(8.0),
       ),
       padding: const EdgeInsets.all(8.0),
-        child: Row(
+      child: Row(
         crossAxisAlignment: CrossAxisAlignment.center,
         children: [
-          _buildReorderControls(),
+          ReorderControls(
+            canMoveUp: widget.canMoveUp,
+            canMoveDown: widget.canMoveDown,
+            moveUp: widget.onMoveUp,
+            moveDown: widget.onMoveDown,
+          ),
           CustomFormField(
             color: Colors.blue,
             icon: Icons.build_circle,
@@ -70,7 +74,7 @@ class OperationTileState extends State<OperationTile> {
               color: Colors.blue,
               icon: Icons.build,
               variableNotifier: widget.operation.operationNameNotifier,
-              textSize: 24*scaleWidth,
+              textSize: 24 * scaleWidth,
               height: 50,
             ),
           ),
@@ -89,13 +93,16 @@ class OperationTileState extends State<OperationTile> {
               child: InkWell(
                 onTap: () {
                   setState(() {
-                    widget.operation.defaultSelected = !widget.operation.defaultSelected;
-                    widget.changedDefaultSelected(widget.operation.defaultSelected);
+                    widget.operation.defaultSelected =
+                        !widget.operation.defaultSelected;
+                    widget.changedDefaultSelected(
+                        widget.operation.defaultSelected);
                   });
                 },
                 child: widget.operation.defaultSelected
                     ? const Center(
-                        child: Icon(Icons.check, size: 48, color: Colors.deepPurple))
+                        child: Icon(Icons.check,
+                            size: 48, color: Colors.deepPurple))
                     : null,
               ),
             ),
@@ -122,25 +129,4 @@ class OperationTileState extends State<OperationTile> {
       ),
     );
   }
-
-  Widget _buildReorderControls() {
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        IconButton(
-          icon: const Icon(Icons.keyboard_arrow_up),
-          color: widget.canMoveUp ? Colors.black : Colors.black26,
-          onPressed: widget.canMoveUp ? widget.onMoveUp : null,
-          constraints: BoxConstraints(maxHeight: 30, maxWidth: 50),
-        ),
-        IconButton(
-          icon: const Icon(Icons.keyboard_arrow_down),
-          color: widget.canMoveDown ? Colors.black : Colors.black26,
-          onPressed: widget.canMoveDown ? widget.onMoveDown : null,
-          constraints: BoxConstraints(maxHeight: 30, maxWidth: 50),
-        ),
-      ],
-    );
-  }
 }
-  
