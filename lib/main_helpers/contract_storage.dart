@@ -70,7 +70,7 @@ Future<void> loadAppData() async {
   }
 }
 
-Future<void> saveContract() async {
+Future<bool> saveContract() async {
   syncContractCalendarWithSelectedEquipments();
   variablesContrat['equipPicked'] = equipPicked.equipList;
 
@@ -87,7 +87,7 @@ Future<void> saveContract() async {
   );
 
   if (filePath == null) {
-    return;
+    return false;
   }
 
   if (!filePath.endsWith('.cntrt')) {
@@ -97,7 +97,8 @@ Future<void> saveContract() async {
   final file = File(filePath);
   await file.writeAsString(jsonData);
   addContractToHistoric(fileName, filePath);
-  modifyApp();
+  await modifyApp();
+  return true;
 }
 
 void addContractToHistoric(String fileName, String filePath) {

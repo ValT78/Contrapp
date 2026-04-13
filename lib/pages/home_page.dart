@@ -36,7 +36,7 @@ class HomePage extends StatelessWidget {
                   height: 20,
                 ),
                 SizedBox(
-                  height: 150,
+                  height: 120,
                   child: TravelButton(
                     color: Colors.red,
                     icon: Icons.exit_to_app,
@@ -50,7 +50,7 @@ class HomePage extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(
-                  height: 30,
+                  height: 20,
                 ),
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceEvenly,
@@ -61,7 +61,7 @@ class HomePage extends StatelessWidget {
                       label: 'Charger un contrat existant',
                       actionFunction: () => loadContractData(null, null),
                       link: '/common',
-                      height: 400,
+                      height: 300,
                       width: 500,
                       roundedBorder: 30,
                       textSize: 50,
@@ -75,7 +75,7 @@ class HomePage extends StatelessWidget {
                       icon: Icons.create,
                       label: 'Créer un nouveau contrat',
                       link: '/common',
-                      height: 400,
+                      height: 300,
                       width: 500,
                       roundedBorder: 30,
                       textSize: 50,

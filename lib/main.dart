@@ -1,5 +1,6 @@
 import 'package:contrapp/main_helpers/contract_state.dart';
 import 'package:contrapp/main_helpers/contract_storage.dart';
+import 'package:contrapp/main_helpers/save_before_action_dialog.dart';
 import 'package:contrapp/object/equip_list.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_window_close/flutter_window_close.dart';
@@ -21,91 +22,12 @@ final RouteObserver<PageRoute> routeObserver = RouteObserver<PageRoute>();
 final GlobalKey<NavigatorState> navigatorKey = GlobalKey<NavigatorState>();
 
 Future<bool> showExitDialog(BuildContext context) async {
-  final widthScreen = MediaQuery.of(context).size.width;
-  return await showDialog<bool>(
-        context: context,
-        builder: (BuildContext context) {
-          return Dialog(
-            child: Container(
-              width: MediaQuery.of(context).size.width / 2,
-              height: MediaQuery.of(context).size.height / 2,
-              padding: const EdgeInsets.all(16.0),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  const SizedBox(height: 14),
-                  Text(
-                    'Voulez vous quitter ?',
-                    style: TextStyle(
-                      fontSize: 60 * widthScreen / 1920,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                  const SizedBox(height: 30),
-                  ElevatedButton(
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: Colors.yellow,
-                      minimumSize: Size(1500, 100 * widthScreen / 1920),
-                    ),
-                    onPressed: () {
-                      Navigator.of(context).pop(false);
-                    },
-                    child: Text(
-                      'Annuler',
-                      style: TextStyle(
-                        fontSize: 60 * widthScreen / 1920,
-                        color: Colors.black,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                  ),
-                  const Spacer(),
-                  ElevatedButton(
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: Colors.green,
-                      minimumSize: Size(1500, 100 * widthScreen / 1920),
-                    ),
-                    onPressed: () async {
-                      await saveContract();
-                      if (!context.mounted) { //
-                        return;
-                      }
-                      Navigator.of(context).pop(true);
-                    },
-                    child: Text(
-                      'Sauvegarder et Quitter',
-                      style: TextStyle(
-                        fontSize: 60 * widthScreen / 1920,
-                        color: Colors.black,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                  ),
-                  const Spacer(),
-                  ElevatedButton(
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: Colors.red,
-                      minimumSize: Size(1500, 100 * widthScreen / 1920),
-                    ),
-                    onPressed: () {
-                      Navigator.of(context).pop(true);
-                    },
-                    child: Text(
-                      'Quitter',
-                      style: TextStyle(
-                        fontSize: 60 * widthScreen / 1920,
-                        color: Colors.black,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          );
-        },
-      ) ??
-      false;
+  return showSaveBeforeActionDialog(
+    context,
+    title: 'Voulez vous quitter ?',
+    saveLabel: 'Sauvegarder et Quitter',
+    destructiveLabel: 'Quitter',
+  );
 }
 
 void main() async {

@@ -1,6 +1,7 @@
 import 'dart:math';
 
 import 'package:contrapp/main_helpers/file_dialog_guard.dart';
+import 'package:contrapp/main_helpers/save_before_action_dialog.dart';
 import 'package:flutter/material.dart';
 import 'specific_tiles/arrow_box.dart';
 import 'package:contrapp/main.dart';
@@ -193,8 +194,8 @@ class CustomNavbarState extends State<CustomNavbar>
                                     ),
                                     onPressed: isBusy
                                         ? null
-                                        : () {
-                                            saveContract();
+                                        : () async {
+                                            await saveContract();
                                           },
                                     child: Center(
                                       child: Column(
@@ -277,7 +278,12 @@ class CustomNavbarState extends State<CustomNavbar>
                                 ),
                                 onPressed: () async {
                                   bool shouldReset =
-                                      await _showResetDialog(context);
+                                      await showSaveBeforeActionDialog(
+                                    context,
+                                    title: 'Voulez-vous recommencer ?',
+                                    saveLabel: 'Sauvegarder et recommencer',
+                                    destructiveLabel: 'Recommencer',
+                                  );
                                   if (!context.mounted) {
                                     return;
                                   }
@@ -319,85 +325,6 @@ class CustomNavbarState extends State<CustomNavbar>
         );
       },
     );
-  }
-
-  Future<bool> _showResetDialog(BuildContext context) async {
-    final widthScreen = MediaQuery.of(context).size.width;
-    return await showDialog<bool>(
-          context: context,
-          builder: (BuildContext context) {
-            return Dialog(
-              child: Container(
-                width: MediaQuery.of(context).size.width / 2,
-                height: MediaQuery.of(context).size.height / 2,
-                padding: const EdgeInsets.all(16.0),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    const SizedBox(height: 14),
-                    Text('Voulez-vous recommencer ?',
-                        style: TextStyle(
-                            fontSize: 60 * widthScreen / 1920,
-                            fontWeight: FontWeight.bold)),
-                    const SizedBox(height: 30), // Espacement entre les boutons
-                    ElevatedButton(
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: Colors.yellow,
-                        minimumSize: Size(
-                            1500, 100 * widthScreen / 1920), // Taille du bouton
-                      ),
-                      onPressed: () {
-                        Navigator.of(context).pop(false);
-                      },
-                      child: Text('Annuler',
-                          style: TextStyle(
-                              fontSize: 50 * widthScreen / 1920,
-                              color: Colors.black,
-                              fontWeight: FontWeight.bold)),
-                    ),
-                    const Spacer(),
-                    ElevatedButton(
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: Colors.green,
-                        minimumSize: Size(
-                            1500, 100 * widthScreen / 1920), // Taille du bouton
-                      ),
-                      onPressed: () async {
-                        await saveContract();
-                        if (!context.mounted) {
-                          return;
-                        }
-                        Navigator.of(context).pop(true);
-                      },
-                      child: Text('Sauvegarder et recommencer',
-                          style: TextStyle(
-                              fontSize: 50 * widthScreen / 1920,
-                              color: Colors.black,
-                              fontWeight: FontWeight.bold)),
-                    ),
-                    const Spacer(),
-                    ElevatedButton(
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: Colors.red,
-                        minimumSize: Size(
-                            1500, 100 * widthScreen / 1920), // Taille du bouton
-                      ),
-                      onPressed: () {
-                        Navigator.of(context).pop(true);
-                      },
-                      child: Text('Recommencer',
-                          style: TextStyle(
-                              fontSize: 50 * widthScreen / 1920,
-                              color: Colors.black,
-                              fontWeight: FontWeight.bold)),
-                    ),
-                  ],
-                ),
-              ),
-            );
-          },
-        ) ??
-        false; // Retourne false si le dialogue est fermé sans sélection
   }
 
   @override
