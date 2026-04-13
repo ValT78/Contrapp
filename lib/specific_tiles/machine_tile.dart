@@ -47,7 +47,7 @@ class MachineTile extends StatelessWidget {
                 color: Colors.lightBlue,
                 icon: Icons.shopping_cart,
                 textSize: 32,
-                width: 100,
+                width: 90,
                 initValue: machine.number,
                 onChanged: (value) {
                   updateMachineAndContractTotals(
@@ -117,7 +117,7 @@ class MachineTile extends StatelessWidget {
                 color: Colors.lightBlue,
                 icon: Icons.build,
                 textSize: 32,
-                width: 100,
+                width: 90,
                 initValue: machine.visitsPerYear,
                 onChanged: (value) {
                   updateMachineAndContractTotals(
@@ -125,6 +125,45 @@ class MachineTile extends StatelessWidget {
                     visitsPerYear: value,
                   );
                 },
+              ),
+              Container(
+                alignment: Alignment.topLeft,
+                width: 40,
+                height: 40,
+                margin: const EdgeInsets.only(left: 6),
+                decoration: BoxDecoration(
+                  color: Colors.lightBlue[100],
+                  borderRadius: BorderRadius.circular(8),
+                  border: Border.all(
+                    color: Colors.lightBlue[900]!,
+                    width: 1,
+                  ),
+                ),
+                child: IconButton(
+                  tooltip:
+                      'Appliquer ce nombre de visites à toutes les opérations de cet équipement',
+                  icon: const Icon(Icons.content_copy, size: 18),
+                  color: Colors.lightBlue[900],
+                  onPressed: () {
+                    final updatedOperationsCount =
+                        equipPicked.applyVisitsPerYearToOperations(
+                      equip.equipName,
+                      machine.visitsPerYear,
+                    );
+                    final message = updatedOperationsCount > 0
+                        ? '${machine.visitsPerYear} visite(s)/an appliquée(s) à $updatedOperationsCount opération(s) de ${equip.equipName}'
+                        : 'Les opérations de ${equip.equipName} ont déjà ${machine.visitsPerYear} visite(s)/an';
+
+                    ScaffoldMessenger.of(context)
+                      ..hideCurrentSnackBar()
+                      ..showSnackBar(
+                        SnackBar(
+                          content: Text(message),
+                          duration: const Duration(seconds: 5),
+                        ),
+                      );
+                  },
+                ),
               ),
               const Spacer(
                 flex: 1,
@@ -134,7 +173,7 @@ class MachineTile extends StatelessWidget {
                 icon: Icons.timelapse,
                 textSize: 32,
                 // horizontalMargin: 32,
-                width: 150,
+                width: 130,
                 initValue: machine.minutesExpected,
                 onChanged: (value) {
                   updateMachineAndContractTotals(

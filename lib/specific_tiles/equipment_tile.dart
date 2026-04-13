@@ -174,7 +174,7 @@ class EquipmentTile extends StatelessWidget {
             ),
           ),
           const Padding(
-            padding: EdgeInsets.fromLTRB(60, 4, 60, 0),
+            padding: EdgeInsets.fromLTRB(20, 4, 60, 0),
             child: IntrinsicHeight(
               child: Row(
                 children: [

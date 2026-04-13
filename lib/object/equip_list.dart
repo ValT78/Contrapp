@@ -6,7 +6,8 @@ import 'package:flutter/foundation.dart' show ChangeNotifier, ValueNotifier;
 
 class EquipList extends ChangeNotifier {
   final List<Equipment> _equipList = [];
-  final bool isModifyingApp; // Liste chargé depuis le .contrapp, et qui le modifie à chaque changement dans cette liste via la fonction modifyApp()
+  final bool
+      isModifyingApp; // Liste chargé depuis le .contrapp, et qui le modifie à chaque changement dans cette liste via la fonction modifyApp()
 
   EquipList({this.isModifyingApp = false});
 
@@ -43,7 +44,10 @@ class EquipList extends ChangeNotifier {
   }
 
   void removeMachineName(String equipName) {
-    _equipList.firstWhere((element) => element.equipName == equipName).machines.removeLast();
+    _equipList
+        .firstWhere((element) => element.equipName == equipName)
+        .machines
+        .removeLast();
     notifyListeners();
     if (isModifyingApp) {
       modifyApp();
@@ -75,11 +79,15 @@ class EquipList extends ChangeNotifier {
   }
 
   ValueNotifier<List<Operation>> getOperations(String equipName) {
-    return _equipList.firstWhere((element) => element.equipName == equipName).operationsNotifier;
+    return _equipList
+        .firstWhere((element) => element.equipName == equipName)
+        .operationsNotifier;
   }
 
   void addOperation(String equipName, Operation operation) {
-    _equipList.firstWhere((element) => element.equipName == equipName).addOperation(operation);
+    _equipList
+        .firstWhere((element) => element.equipName == equipName)
+        .addOperation(operation);
     notifyListeners();
     if (isModifyingApp) {
       modifyApp();
@@ -87,7 +95,9 @@ class EquipList extends ChangeNotifier {
   }
 
   void addOperationName(String equipName, String operationName) {
-    _equipList.firstWhere((element) => element.equipName == equipName).addOperationName(operationName);
+    _equipList
+        .firstWhere((element) => element.equipName == equipName)
+        .addOperationName(operationName);
     notifyListeners();
     if (isModifyingApp) {
       modifyApp();
@@ -95,12 +105,37 @@ class EquipList extends ChangeNotifier {
   }
 
   void removeOperation(String equipName, Operation operation) {
-    _equipList.firstWhere((element) => element.equipName == equipName).removeOperation(operation);
+    _equipList
+        .firstWhere((element) => element.equipName == equipName)
+        .removeOperation(operation);
     notifyListeners();
     if (isModifyingApp) {
       modifyApp();
     }
-      
+  }
+
+  int applyVisitsPerYearToOperations(String equipName, int visitsPerYear) {
+    final equipment =
+        _equipList.firstWhere((element) => element.equipName == equipName);
+    final operations = List<Operation>.from(equipment.operationsNotifier.value);
+    int updatedOperationsCount = 0;
+
+    for (final operation in operations) {
+      if (operation.visits != visitsPerYear) {
+        operation.visits = visitsPerYear;
+        updatedOperationsCount++;
+      }
+    }
+
+    if (updatedOperationsCount > 0) {
+      equipment.operationsNotifier.value = operations;
+      notifyListeners();
+      if (isModifyingApp) {
+        modifyApp();
+      }
+    }
+
+    return updatedOperationsCount;
   }
 
   void changedDefaultSelected(
@@ -116,22 +151,23 @@ class EquipList extends ChangeNotifier {
         orderedOperations[i].operationNameNotifier.value: i,
     };
 
-    final reorderedOperations = List<Operation>.from(equipment.operationsNotifier.value)
-      ..sort((a, b) {
-        final aIndex = sourceIndexes[a.operationNameNotifier.value];
-        final bIndex = sourceIndexes[b.operationNameNotifier.value];
+    final reorderedOperations =
+        List<Operation>.from(equipment.operationsNotifier.value)
+          ..sort((a, b) {
+            final aIndex = sourceIndexes[a.operationNameNotifier.value];
+            final bIndex = sourceIndexes[b.operationNameNotifier.value];
 
-        if (aIndex != null && bIndex != null) {
-          return aIndex.compareTo(bIndex);
-        }
-        if (aIndex != null) {
-          return -1;
-        }
-        if (bIndex != null) {
-          return 1;
-        }
-        return 0;
-      });
+            if (aIndex != null && bIndex != null) {
+              return aIndex.compareTo(bIndex);
+            }
+            if (aIndex != null) {
+              return -1;
+            }
+            if (bIndex != null) {
+              return 1;
+            }
+            return 0;
+          });
 
     reorderedOperations
         .firstWhere((element) =>
@@ -242,7 +278,4 @@ class EquipList extends ChangeNotifier {
       modifyApp();
     }
   }
-
-  
 }
-
