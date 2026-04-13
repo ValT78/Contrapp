@@ -67,6 +67,9 @@ Future<bool> showExitDialog(BuildContext context) async {
                     ),
                     onPressed: () async {
                       await saveContract();
+                      if (!context.mounted) { //
+                        return;
+                      }
                       Navigator.of(context).pop(true);
                     },
                     child: Text(

@@ -1,17 +1,20 @@
 import 'dart:math';
 
 import 'package:contrapp/specific_tiles/image_holder.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:contrapp/common_tiles/bouncy_action_button.dart';
 
 class AttachPickerButton extends StatefulWidget {
   final List<String> imageList;
   final VoidCallback onPickPhotos;
+  final ValueListenable<bool>? busyListenable;
 
   const AttachPickerButton({
     super.key,
     required this.imageList,
     required this.onPickPhotos,
+    this.busyListenable,
   });
 
   @override
@@ -36,6 +39,8 @@ class AttachPickerButtonState extends State<AttachPickerButton> {
             roundedBorder: 30,
             textSize: 52,
             scaleWidthFactor: 2,
+            busyListenable: widget.busyListenable,
+            busyLabel: 'Ouverture...',
           ),
         ),
         Container(

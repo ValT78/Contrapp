@@ -4,6 +4,7 @@ import 'package:file_picker/file_picker.dart';
 import 'package:image/image.dart' as img;
 import 'dart:convert';
 import 'package:contrapp/main.dart'; // Assurez-vous que le chemin est correct
+import 'package:contrapp/main_helpers/file_dialog_guard.dart';
 import 'package:contrapp/specific_tiles/attach_picker_button.dart'; // Assurez-vous que le chemin est correct
 
 class AttachPicker extends StatefulWidget {
@@ -15,9 +16,11 @@ class AttachPicker extends StatefulWidget {
 
 class AttachPickerContainerState extends State<AttachPicker> {
   Future<void> pickPhotos() async {
-    FilePickerResult? result = await FilePicker.platform.pickFiles(
-      type: FileType.image,
-      allowMultiple: true,
+    FilePickerResult? result = await runWithFileDialogLock(
+      () => FilePicker.platform.pickFiles(
+        type: FileType.image,
+        allowMultiple: true,
+      ),
     );
 
     if (result != null) {
@@ -51,6 +54,7 @@ class AttachPickerContainerState extends State<AttachPicker> {
     return AttachPickerButton(
       imageList: imageList,
       onPickPhotos: pickPhotos,
+      busyListenable: fileDialogOpenNotifier,
     );
   }
 }

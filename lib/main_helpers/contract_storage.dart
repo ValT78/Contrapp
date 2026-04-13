@@ -2,10 +2,12 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:contrapp/main_helpers/contract_address_helpers.dart';
+import 'package:contrapp/main_helpers/file_dialog_guard.dart';
 import 'package:contrapp/main_helpers/contract_state.dart';
 import 'package:contrapp/main_helpers/contract_totals.dart';
 import 'package:contrapp/object/equipment.dart';
 import 'package:file_picker/file_picker.dart';
+import 'package:flutter/foundation.dart';
 
 Future<bool> addContractorAddress(String address) async {
   final normalizedAddress = normalizeContractorAddress(address);
@@ -64,7 +66,7 @@ Future<void> loadAppData() async {
     ensureContractorAddressSelection();
   } catch (e) {
     // Handle decoding error
-    print('Error decoding JSON data: $e');
+    debugPrint('Error decoding JSON data: $e');
   }
 }
 
@@ -75,11 +77,13 @@ Future<void> saveContract() async {
   final jsonData = jsonEncode(variablesContrat);
   final fileName = generateNomFichier();
 
-  String? filePath = await FilePicker.platform.saveFile(
-    dialogTitle: 'Sauvegarder le contrat',
-    type: FileType.custom,
-    allowedExtensions: ['cntrt'],
-    fileName: '$fileName.cntrt',
+  String? filePath = await runWithFileDialogLock(
+    () => FilePicker.platform.saveFile(
+      dialogTitle: 'Sauvegarder le contrat',
+      type: FileType.custom,
+      allowedExtensions: ['cntrt'],
+      fileName: '$fileName.cntrt',
+    ),
   );
 
   if (filePath == null) {

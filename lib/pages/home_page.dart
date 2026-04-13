@@ -2,6 +2,7 @@ import 'dart:math';
 
 import 'package:contrapp/common_tiles/super_title.dart';
 import 'package:contrapp/custom_navbar.dart';
+import 'package:contrapp/main_helpers/file_dialog_guard.dart';
 import 'package:contrapp/object/contract_calendar.dart';
 import 'package:contrapp/object/equipment.dart';
 import 'package:flutter/material.dart';
@@ -66,6 +67,8 @@ class HomePage extends StatelessWidget {
                       textSize: 50,
                       scaleWidthFactor: 2,
                       showSnackBar: true,
+                      busyListenable: fileDialogOpenNotifier,
+                      busyLabel: 'Ouverture...',
                     ),
                     const TravelButton(
                       color: Colors.green,
@@ -93,6 +96,9 @@ class HomePage extends StatelessWidget {
                         onTap: () async {
                           bool asLoaded = await loadContractData(
                               oldContractPaths[key]?['path'], context);
+                          if (!context.mounted) {
+                            return;
+                          }
                           if (asLoaded) Navigator.pushNamed(context, '/common');
                         },
                         child: ListTile(
@@ -138,9 +144,11 @@ class HomePage extends StatelessWidget {
     FilePickerResult? contract;
     String? contractJsonData;
     if (contractPath == null) {
-      contract = await FilePicker.platform.pickFiles(
-        type: FileType.custom,
-        allowedExtensions: ['cntrt'],
+      contract = await runWithFileDialogLock(
+        () => FilePicker.platform.pickFiles(
+          type: FileType.custom,
+          allowedExtensions: ['cntrt'],
+        ),
       );
       if (contract != null && contract.files.single.path != null) {
         contractPath = contract.files.single.path!;
@@ -154,7 +162,10 @@ class HomePage extends StatelessWidget {
         contractJsonData = await file.readAsString();
         // Traitez les données du fichier ici
       } catch (e) {
-        ScaffoldMessenger.of(context!).showSnackBar(
+        if (context == null || !context.mounted) {
+          return false;
+        }
+        ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
             content: Text('Aucun fichier trouvé'),
           ),

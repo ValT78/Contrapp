@@ -1,5 +1,6 @@
 import 'dart:math';
 
+import 'package:contrapp/main_helpers/file_dialog_guard.dart';
 import 'package:flutter/material.dart';
 import 'specific_tiles/arrow_box.dart';
 import 'package:contrapp/main.dart';
@@ -153,58 +154,87 @@ class CustomNavbarState extends State<CustomNavbar>
                           child: SizedBox(
                             height: widget.height,
                             width: buttonWidth,
-                            child: Container(
-                              margin: const EdgeInsets.fromLTRB(0, 4, 4, 4),
-                              child: ElevatedButton(
-                                style: ButtonStyle(
-                                  backgroundColor:
-                                      WidgetStateProperty.resolveWith<Color>(
-                                    (Set<WidgetState> states) {
-                                      if (states
-                                          .contains(WidgetState.pressed)) {
-                                        return Colors.green
-                                            .shade900; // Couleur lorsqu'on clique sur le bouton
-                                      } else if (states
-                                          .contains(WidgetState.hovered)) {
-                                        return Colors.green
-                                            .shade700; // Couleur lorsqu'on passe dessus
-                                      }
-                                      return Colors.green; // Couleur par défaut
-                                    },
-                                  ),
-                                  shape: WidgetStateProperty.all<
-                                      RoundedRectangleBorder>(
-                                    RoundedRectangleBorder(
-                                      borderRadius: BorderRadius.circular(18.0),
-                                      side: const BorderSide(
-                                          color: Colors.black,
-                                          width: 3), // Bordure noire
+                            child: ValueListenableBuilder<bool>(
+                              valueListenable: fileDialogOpenNotifier,
+                              builder: (context, isBusy, child) {
+                                return Container(
+                                  margin: const EdgeInsets.fromLTRB(0, 4, 4, 4),
+                                  child: ElevatedButton(
+                                    style: ButtonStyle(
+                                      backgroundColor: WidgetStateProperty
+                                          .resolveWith<Color>(
+                                        (Set<WidgetState> states) {
+                                          if (isBusy) {
+                                            return Colors.green.shade300;
+                                          }
+                                          if (states
+                                              .contains(WidgetState.pressed)) {
+                                            return Colors.green
+                                                .shade900; // Couleur lorsqu'on clique sur le bouton
+                                          } else if (states
+                                              .contains(WidgetState.hovered)) {
+                                            return Colors.green
+                                                .shade700; // Couleur lorsqu'on passe dessus
+                                          }
+                                          return Colors
+                                              .green; // Couleur par défaut
+                                        },
+                                      ),
+                                      shape: WidgetStateProperty.all<
+                                          RoundedRectangleBorder>(
+                                        RoundedRectangleBorder(
+                                          borderRadius:
+                                              BorderRadius.circular(18.0),
+                                          side: const BorderSide(
+                                              color: Colors.black,
+                                              width: 3), // Bordure noire
+                                        ),
+                                      ),
+                                    ),
+                                    onPressed: isBusy
+                                        ? null
+                                        : () {
+                                            saveContract();
+                                          },
+                                    child: Center(
+                                      child: Column(
+                                        mainAxisAlignment:
+                                            MainAxisAlignment.center,
+                                        children: <Widget>[
+                                          isBusy
+                                              ? const SizedBox(
+                                                  width: 30,
+                                                  height: 30,
+                                                  child:
+                                                      CircularProgressIndicator(
+                                                    strokeWidth: 3,
+                                                    valueColor:
+                                                        AlwaysStoppedAnimation<
+                                                            Color>(
+                                                      Colors.black,
+                                                    ),
+                                                  ),
+                                                )
+                                              : const Icon(
+                                                  Icons.save,
+                                                  color: Colors.black,
+                                                  size: 30,
+                                                ), // Icone de sauvegarde
+                                          Text(
+                                            isBusy ? 'Wait' : 'Save',
+                                            style: TextStyle(
+                                                color: const Color.fromRGBO(
+                                                    0, 0, 0, 1),
+                                                fontWeight: FontWeight.bold,
+                                                fontSize:
+                                                    min(19 * widthFactor, 19)),
+                                          ), // Texte "Save"
+                                        ],
+                                      ),
                                     ),
                                   ),
-                                ),
-                                onPressed: () {
-                                  saveContract();
-                                },
-                                child: Center(
-                                  child: Column(
-                                    mainAxisAlignment: MainAxisAlignment.center,
-                                    children: <Widget>[
-                                      const Icon(
-                                        Icons.save,
-                                        color: Colors.black,
-                                        size: 30,
-                                      ), // Icone de sauvegarde
-                                      Text('Save',
-                                          style: TextStyle(
-                                              color: const Color.fromRGBO(
-                                                  0, 0, 0, 1),
-                                              fontWeight: FontWeight.bold,
-                                              fontSize: min(19 * widthFactor,
-                                                  19))), // Texte "Save"
-                                    ],
-                                  ),
-                                ),
-                              ),
+                                );
+                              },
                             ),
                           ),
                         ),
@@ -248,6 +278,9 @@ class CustomNavbarState extends State<CustomNavbar>
                                 onPressed: () async {
                                   bool shouldReset =
                                       await _showResetDialog(context);
+                                  if (!context.mounted) {
+                                    return;
+                                  }
                                   if (shouldReset) {
                                     resetAppData();
                                     Navigator.pushNamed(context, '/home');
@@ -331,6 +364,9 @@ class CustomNavbarState extends State<CustomNavbar>
                       ),
                       onPressed: () async {
                         await saveContract();
+                        if (!context.mounted) {
+                          return;
+                        }
                         Navigator.of(context).pop(true);
                       },
                       child: Text('Sauvegarder et recommencer',
