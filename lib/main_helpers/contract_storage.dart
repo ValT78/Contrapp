@@ -38,6 +38,19 @@ Future<void> removeContractorAddress(String address) async {
   await modifyApp();
 }
 
+Future<bool> setDefaultContractorAddress(String address) async {
+  final normalizedAddress = normalizeContractorAddress(address);
+  if (normalizedAddress.isEmpty ||
+      !contractorAddresses.contains(normalizedAddress)) {
+    return false;
+  }
+
+  contractorAddresses.remove(normalizedAddress);
+  contractorAddresses.insert(0, normalizedAddress);
+  await modifyApp();
+  return true;
+}
+
 Future<void> loadAppData() async {
   final targetFile = _findContrappFile();
   if (targetFile == null) {

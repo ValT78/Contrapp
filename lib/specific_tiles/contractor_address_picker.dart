@@ -16,7 +16,7 @@ class ContractorAddressPicker extends StatefulWidget {
 class _ContractorAddressPickerState extends State<ContractorAddressPicker> {
   final MenuController _menuController = MenuController();
 
-  static const double _menuEntryHeight = 60;
+  static const double _menuEntryHeight = 82;
   static const double _menuFooterHeight = 56;
 
   String get _selectedAddress {
@@ -26,6 +26,10 @@ class _ContractorAddressPickerState extends State<ContractorAddressPicker> {
   }
 
   List<String> get _addresses => List<String>.from(contractorAddresses);
+
+  String get _defaultAddress {
+    return _addresses.isNotEmpty ? _addresses.first : '';
+  }
 
   double get _menuVerticalOffset {
     final int rows = _addresses.isEmpty ? 1 : _addresses.length;
@@ -127,6 +131,7 @@ class _ContractorAddressPickerState extends State<ContractorAddressPicker> {
 
   List<Widget> _buildMenuChildren(String selectedAddress) {
     final addresses = _addresses;
+    final defaultAddress = _defaultAddress;
     final menuChildren = <Widget>[];
 
     if (addresses.isEmpty) {
@@ -148,6 +153,7 @@ class _ContractorAddressPickerState extends State<ContractorAddressPicker> {
       );
     } else {
       for (final address in addresses) {
+        final isDefaultAddress = address == defaultAddress;
         menuChildren.add(
           Container(
             margin: const EdgeInsets.only(bottom: 8),
@@ -166,7 +172,7 @@ class _ContractorAddressPickerState extends State<ContractorAddressPicker> {
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(6),
                       ),
-                    ),                      
+                    ),
                     child: Row(
                       children: [
                         Icon(
@@ -178,18 +184,76 @@ class _ContractorAddressPickerState extends State<ContractorAddressPicker> {
                         ),
                         const SizedBox(width: 8),
                         Expanded(
-                          child: Text(
-                            address,
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              fontSize: 20,
-                              fontWeight: FontWeight.bold,
-                              color: Colors.red[900],
-                            ),
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                address,
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  fontSize: 20,
+                                  fontWeight: FontWeight.bold,
+                                  color: Colors.red[900],
+                                ),
+                              ),
+                              if (isDefaultAddress)
+                                Padding(
+                                  padding: const EdgeInsets.only(top: 4),
+                                  child: Row(
+                                    children: [
+                                      Icon(
+                                        Icons.star,
+                                        size: 16,
+                                        color: Colors.amber[800],
+                                      ),
+                                      const SizedBox(width: 4),
+                                      Text(
+                                        'Par défaut',
+                                        style: TextStyle(
+                                          fontSize: 14,
+                                          fontWeight: FontWeight.bold,
+                                          color: Colors.amber[900],
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                            ],
                           ),
                         ),
                       ],
+                    ),
+                  ),
+                ),
+                Padding(
+                  padding: const EdgeInsets.only(right: 8),
+                  child: Tooltip(
+                    message: isDefaultAddress
+                        ? 'Adresse par défaut actuelle'
+                        : 'Définir comme adresse par défaut',
+                    child: SizedBox(
+                      width: 44,
+                      height: 44,
+                      child: ElevatedButton(
+                        style: ElevatedButton.styleFrom(
+                          foregroundColor: Colors.white,
+                          backgroundColor: isDefaultAddress
+                              ? Colors.amber[600]
+                              : Colors.amber[800],
+                          disabledBackgroundColor: Colors.amber[300],
+                          disabledForegroundColor: Colors.white,
+                          padding: EdgeInsets.zero,
+                        ),
+                        onPressed: isDefaultAddress
+                            ? null
+                            : () => _setDefaultAddress(address),
+                        child: Icon(
+                          isDefaultAddress ? Icons.star : Icons.star_outline,
+                          size: 20,
+                        ),
+                      ),
                     ),
                   ),
                 ),
@@ -255,6 +319,26 @@ class _ContractorAddressPickerState extends State<ContractorAddressPicker> {
     _menuController.close();
   }
 
+  Future<void> _setDefaultAddress(String address) async {
+    final wasUpdated = await setDefaultContractorAddress(address);
+    if (!mounted) {
+      return;
+    }
+
+    if (wasUpdated) {
+      setState(() {});
+      _menuController.close();
+    } else {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Impossible de definir cette adresse comme valeur par defaut',
+          ),
+        ),
+      );
+    }
+  }
+
   Future<void> _showAddContractorAddressDialog() async {
     _menuController.close();
 
@@ -298,7 +382,7 @@ class _ContractorAddressPickerState extends State<ContractorAddressPicker> {
                           border: Border.all(color: Colors.green[200]!),
                         ),
                         child: Text(
-                          'Utilisez "$contractorAddressLineDelimiter" pour forcer un saut de ligne dans le contrat.',
+                          'Utilisez "$contractorAddressLineDelimiter" pour forcer un saut de ligne dans l\'en-tête du contrat.',
                           textAlign: TextAlign.center,
                           style: TextStyle(
                             color: Colors.green[900],
