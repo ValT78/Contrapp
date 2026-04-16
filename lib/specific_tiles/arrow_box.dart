@@ -25,7 +25,7 @@ class ArrowBoxState extends State<ArrowBox> with RouteAware {
 
 @override
 Widget build(BuildContext context) {
-  Color? color = Colors.blue[(widget.index) * 200 + 100];
+  Color? color = Colors.blue[(((widget.index) * 1000 / 6 + 100) / 100).toInt() * 100];
     double widthFactor = (1 + (MediaQuery.of(context).size.width - 1920) / 1920 / 0.8);
  return MouseRegion(
       onHover: (event) => setState(() => _hovering = true),

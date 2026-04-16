@@ -6,7 +6,6 @@ import 'package:contrapp/common_tiles/super_title.dart';
 import 'package:contrapp/common_tiles/variable_indicator.dart';
 import 'package:contrapp/main.dart';
 import 'package:contrapp/specific_tiles/astreinte_button.dart';
-import 'package:contrapp/specific_tiles/tva_button.dart';
 import 'package:flutter/material.dart';
 import 'package:contrapp/custom_navbar.dart';
 import 'package:contrapp/common_tiles/bouncy_action_button.dart';
@@ -86,8 +85,6 @@ class RecapPage extends StatelessWidget {
                   children: [
                     const AstreinteButton(),
                     const Spacer(),
-                    const TvaButton(),
-                    const Spacer(),
                     CustomFormField(
                       color: Colors.green,
                       icon: Icons.access_time,
@@ -130,7 +127,7 @@ class RecapPage extends StatelessWidget {
                             Expanded(
                               flex: 1,
                               child: Text(
-                                "Matériel HT",
+                                "Main d'œuvre HT",
                                 textAlign: TextAlign.center,
                                 style: TextStyle(
                                   fontSize: 25,
@@ -227,7 +224,7 @@ class RecapPage extends StatelessWidget {
                       color: Colors.deepPurple,
                       icon: Icons.navigate_before,
                       label: 'Précédent',
-                      link: '/attach',
+                      link: '/complement',
                       height: 100,
                       width: 500,
                       roundedBorder: 50,

@@ -521,17 +521,7 @@ Toutes contestations pouvant survenir lors de l'interprétation ou de l'exécuti
 <u>Montant du contrat d’entretien :</u>
 
 
-{{ ligne | Coût Matériel HT | {{ montantHT }} € }}
-		
-
-{{ astreinte_prix | Supplément Astreinte 24/24 }}
-{{ separateur }}
-{{ ligne | Total contrat entretien HT | {{ totalHT }} € }}
-
-
-
-
-{{ ligne | Montant TTC contrat entretien (TVA: {{ customTva }}%) | {{ montantTTC }} € }}
+{{ complement_pricing }}
 
 
 {{ cadres | {{ entreprise }} | Ets PICQUETTE | {{ adresse1 }} | {{ adressePrestataire }} | {{ adresse2 }} }}

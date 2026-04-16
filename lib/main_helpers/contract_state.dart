@@ -1,4 +1,5 @@
 import 'package:contrapp/object/annex.dart';
+import 'package:contrapp/object/complement.dart';
 import 'package:contrapp/object/contract_calendar.dart';
 import 'package:contrapp/object/equipment.dart';
 import 'package:contrapp/object/equip_list.dart';
@@ -13,8 +14,20 @@ final ValueNotifier<int> montantHTNotifier = ValueNotifier<int>(0);
 final ValueNotifier<int> montantTTCNotifier = ValueNotifier<int>(0);
 final ValueNotifier<int> totalHTNotifier = ValueNotifier<int>(0);
 
+double _readContractDouble(dynamic rawValue, {double fallback = 0.0}) {
+  if (rawValue is num) {
+    return rawValue.toDouble();
+  }
+
+  return fallback;
+}
+
+double _roundPrice(double value) {
+  return double.parse(value.toStringAsFixed(2));
+}
+
 double get tauxHoraire {
-  return variablesContrat['tauxHoraire'];
+  return _readContractDouble(variablesContrat['tauxHoraire']);
 }
 
 set tauxHoraire(double value) {
@@ -23,26 +36,22 @@ set tauxHoraire(double value) {
 }
 
 double get montantHT {
-  return variablesContrat['montantHT'];
+  return _readContractDouble(variablesContrat['montantHT']);
 }
 
 set montantHT(double value) {
   variablesContrat['montantHT'] = value;
   montantHTNotifier.value = value.ceil();
-  totalHT = value + montantAstreinte;
-  montantTTC = totalHTNotifier.value * (1 + variablesContrat['customTva'] / 100)
-      as double;
+  recomputeContractPriceTotals();
 }
 
 double get montantAstreinte {
-  return variablesContrat['montantAstreinte'];
+  return _readContractDouble(variablesContrat['montantAstreinte']);
 }
 
 set montantAstreinte(double value) {
   variablesContrat['montantAstreinte'] = value;
-  totalHT = value + montantHT;
-  montantTTC = totalHTNotifier.value * (1 + variablesContrat['customTva'] / 100)
-      as double;
+  recomputeContractPriceTotals();
 }
 
 set totalHT(double value) {
@@ -50,18 +59,26 @@ set totalHT(double value) {
   variablesContrat['totalHT'] = value;
 }
 
+double get totalHT {
+  return _readContractDouble(variablesContrat['totalHT']);
+}
+
 double get customTva {
-  return variablesContrat['customTva'];
+  return _readContractDouble(variablesContrat['customTva'], fallback: 20.0);
 }
 
 set customTva(double value) {
   variablesContrat['customTva'] = value;
-  montantTTC = totalHTNotifier.value * (1 + value / 100);
+  recomputeContractPriceTotals();
 }
 
 set montantTTC(double value) {
   montantTTCNotifier.value = value.ceil();
   variablesContrat['montantTTC'] = value;
+}
+
+double get montantTTC {
+  return _readContractDouble(variablesContrat['montantTTC']);
 }
 
 EquipList equipToPick =
@@ -155,6 +172,118 @@ void ensureContractAnnexStructure() {
   contractAnnex = ContractAnnex.fromJson(rawAnnex);
 }
 
+ContractComplement get contractComplement {
+  final rawComplement = variablesContrat['contractComplement'];
+  if (rawComplement is ContractComplement) {
+    return rawComplement;
+  }
+
+  final normalized = ContractComplement.fromJson(rawComplement);
+  variablesContrat['contractComplement'] = normalized;
+  return normalized;
+}
+
+set contractComplement(ContractComplement complement) {
+  variablesContrat['contractComplement'] = complement;
+}
+
+void ensureContractComplementStructure() {
+  final rawComplement = variablesContrat['contractComplement'];
+  if (rawComplement is ContractComplement) {
+    return;
+  }
+
+  contractComplement = ContractComplement.fromJson(rawComplement);
+}
+
+List<ComplementOption> get contractComplementOptions {
+  final complement = contractComplement;
+  return <ComplementOption>[
+    complement.option1,
+    complement.option2,
+    complement.option3,
+  ];
+}
+
+ComplementOption getContractComplementOption(int optionIndex) {
+  switch (optionIndex) {
+    case 1:
+      return contractComplement.option1;
+    case 2:
+      return contractComplement.option2;
+    case 3:
+      return contractComplement.option3;
+    default:
+      throw ArgumentError.value(optionIndex, 'optionIndex');
+  }
+}
+
+double get complementServicesTotalHt {
+  return _roundPrice(
+    contractComplement.displayableServices.fold<double>(
+      0,
+      (sum, service) => sum + service.priceHt,
+    ),
+  );
+}
+
+double get complementBaseTotalHt {
+  return _roundPrice(montantHT + montantAstreinte + complementServicesTotalHt);
+}
+
+double get complementBaseTotalTtc {
+  return _roundPrice(complementBaseTotalHt * (1 + customTva / 100));
+}
+
+double calculateOptionTheoreticalSingleTtc(int optionIndex) {
+  if (optionIndex == 1) {
+    return complementBaseTotalTtc;
+  }
+
+  final option = getContractComplementOption(optionIndex);
+  return _roundPrice(complementBaseTotalTtc * option.coefficient / 100);
+}
+
+double calculateOptionTheoreticalMonthlyTtc(int optionIndex) {
+  if (optionIndex == 1) {
+    final option1 = getContractComplementOption(1);
+    return _roundPrice(
+      complementBaseTotalTtc * option1.coefficient / 100 / 12,
+    );
+  }
+
+  final option = getContractComplementOption(optionIndex);
+  return _roundPrice(
+    calculateOptionTheoreticalMonthlyTtc(1) * option.coefficient / 100,
+  );
+}
+
+double calculateDisplayedOptionSingleTtc(int optionIndex) {
+  final option = getContractComplementOption(optionIndex);
+  return option.actualSinglePriceTtc ??
+      calculateOptionTheoreticalSingleTtc(optionIndex);
+}
+
+double calculateDisplayedOptionMonthlyTtc(int optionIndex) {
+  final option = getContractComplementOption(optionIndex);
+  return option.actualMonthlyPriceTtc ??
+      calculateOptionTheoreticalMonthlyTtc(optionIndex);
+}
+
+void recomputeContractPriceTotals() {
+  totalHT = complementBaseTotalHt;
+  montantTTC = complementBaseTotalTtc;
+}
+
+String formatEuroAmount(double value) {
+  final roundedValue = _roundPrice(value);
+  if (roundedValue == roundedValue.roundToDouble()) {
+    return roundedValue.toInt().toString();
+  }
+
+  return roundedValue.toStringAsFixed(2).replaceAll('.', ',');
+}
+
 Map<String, Map<String, String>> oldContractPaths = {};
 List<String> equipInformations = [];
 
@@ -182,6 +311,7 @@ Map<String, dynamic> resetVariablesContrat() {
     'versionContrat': 1,
     'imageList': <String>[],
     'contractAnnex': ContractAnnex(),
+    'contractComplement': ContractComplement(),
     'equipPicked': <Equipment>[],
     'montantHT': 0.0,
     'montantTTC': 0.0,

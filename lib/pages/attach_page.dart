@@ -72,7 +72,7 @@ class AttachPage extends StatelessWidget {
                     color: Colors.green,
                     icon: Icons.navigate_next,
                     label: 'Suivant',
-                    link: '/recap',
+                    link: '/complement',
                     height: 100,
                     width: 500,
                     roundedBorder: 50,

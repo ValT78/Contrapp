@@ -181,6 +181,7 @@ class HomePage extends StatelessWidget {
       variablesContrat = data;
       ensureContractorAddressSelection();
       ensureContractAnnexStructure();
+      ensureContractComplementStructure();
       ensureImageListStructure();
 
       equipPicked.equipList = (List<Equipment>.from(

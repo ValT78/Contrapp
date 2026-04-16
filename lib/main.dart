@@ -9,6 +9,7 @@ import 'package:provider/provider.dart';
 import 'pages/attach_page.dart';
 import 'pages/calendar_page.dart';
 import 'pages/common_page.dart';
+import 'pages/complement_page.dart';
 import 'pages/equip_page.dart';
 import 'pages/home_page.dart';
 import 'pages/recap_page.dart';
@@ -62,6 +63,7 @@ class MyApp extends StatelessWidget {
         '/equip': (context) => const EquipPage(),
         '/calendar': (context) => const CalendarPage(),
         '/attach': (context) => const AttachPage(),
+        '/complement': (context) => const ComplementPage(),
         '/recap': (context) => const RecapPage(),
       },
     );

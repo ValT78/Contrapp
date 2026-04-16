@@ -8,6 +8,7 @@ enum _TemplateCommandType {
   imageList,
   astreinteText,
   astreintePrice,
+  complementPricing,
   twoColumns,
   boxes,
   separator,
@@ -78,6 +79,10 @@ const Map<String, _TemplateCommandType> _commandAliases = {
   'astreinteprice': _TemplateCommandType.astreintePrice,
   'astreinteprix': _TemplateCommandType.astreintePrice,
   'prixastreinte': _TemplateCommandType.astreintePrice,
+  'complementpricing': _TemplateCommandType.complementPricing,
+  'complementprix': _TemplateCommandType.complementPricing,
+  'tarifscomplement': _TemplateCommandType.complementPricing,
+  'tarifsoptions': _TemplateCommandType.complementPricing,
   'tab': _TemplateCommandType.twoColumns,
   'ligne': _TemplateCommandType.twoColumns,
   'deuxcolonnes': _TemplateCommandType.twoColumns,
@@ -140,6 +145,7 @@ const List<String> _supportedVariables = [
   'imageList',
   'hasAstreinte',
   'astreintePrice',
+  'complementPricing',
   'twoColumns',
   'boxes',
   'separator',
@@ -269,6 +275,7 @@ _TemplateCommand _buildCommand(
     case _TemplateCommandType.calendar:
     case _TemplateCommandType.annexText:
     case _TemplateCommandType.imageList:
+    case _TemplateCommandType.complementPricing:
     case _TemplateCommandType.separator:
     case _TemplateCommandType.pageBreak:
       if (arguments.any((argument) => argument.isNotEmpty)) {

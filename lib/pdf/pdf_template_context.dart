@@ -176,6 +176,8 @@ void _prepareContractDataForPdf() {
   variablesContrat['equipPicked'] = equipPicked.equipList;
   ensureContractorAddressSelection();
   ensureContractAnnexStructure();
+  ensureContractComplementStructure();
+  recomputeContractPriceTotals();
 }
 
 String _insertInformation(String text, int lineNumber) {

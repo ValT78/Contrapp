@@ -22,15 +22,23 @@ class CustomNavbarState extends State<CustomNavbar>
   late Animation<Color?> _color;
 
   final double overlapFactor = 0.88;
-  final int arrowNumber = 5;
+  final int arrowNumber = 6;
   final List<String> textes = [
     'Information',
     'Equipement',
     'Calendrier',
     'Annexe',
+    'Complément',
     'Récapitulatif'
   ];
-  final List<String> link = ['common', 'equip', 'calendar', 'attach', 'recap'];
+  final List<String> link = [
+    'common',
+    'equip',
+    'calendar',
+    'attach',
+    'complement',
+    'recap'
+  ];
 
   @override
   void initState() {

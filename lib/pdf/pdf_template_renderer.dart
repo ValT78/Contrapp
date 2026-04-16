@@ -189,6 +189,8 @@ List<pw.Widget> _buildCommandWidgets(
           ),
         ),
       ];
+    case _TemplateCommandType.complementPricing:
+      return _buildComplementPricingWidgets(styles);
     case _TemplateCommandType.calendar:
       if (selectedCalendar.isEmpty) {
         return [pw.Container()];
@@ -339,6 +341,70 @@ List<pw.Widget> _buildAnnexTextWidgets(
   return widgets;
 }
 
+List<pw.Widget> _buildComplementPricingWidgets(_PdfTemplateStyles styles) {
+  final widgets = <pw.Widget>[
+    _buildPriceRow(
+      'Prix main d\'oeuvre HT',
+      '${formatEuroAmount(montantHT)} €',
+      styles.bold,
+      styles.bold,
+    ),
+  ];
+
+  if (variablesContrat['hasAstreinte'] == true) {
+    widgets.add(
+      _buildPriceRow(
+        'Astreinte HT',
+        montantAstreinte == 0
+            ? 'Offerte'
+            : '${formatEuroAmount(montantAstreinte)} €',
+        styles.classic,
+        styles.bold,
+      ),
+    );
+  }
+
+  for (final service in contractComplement.displayableServices) {
+    final label =
+        service.name.trim().isNotEmpty ? service.name.trim() : 'Prestation';
+    widgets.add(
+      _buildPriceRow(
+        label,
+        '${formatEuroAmount(service.priceHt)} €',
+        styles.classic,
+        styles.classic,
+      ),
+    );
+  }
+
+  widgets.add(
+    pw.Divider(
+      color: PdfColors.black,
+      thickness: 1.0,
+    ),
+  );
+  widgets.add(
+    _buildPriceRow(
+      'Total de base HT',
+      '${formatEuroAmount(complementBaseTotalHt)} €',
+      styles.bold,
+      styles.bold,
+    ),
+  );
+  widgets.add(
+    _buildPriceRow(
+      'Total de base TTC (TVA: ${formatEuroAmount(customTva)}%)',
+      '${formatEuroAmount(calculateOptionTheoreticalSingleTtc(1))} €',
+      styles.bold,
+      styles.bold,
+    ),
+  );
+  widgets.add(pw.SizedBox(height: 12));
+  widgets.add(_buildComplementOptionsRow(styles));
+
+  return widgets;
+}
+
 pw.Widget _buildTitleBanner(
   String text,
   _PdfTemplateStyles styles,
@@ -356,6 +422,76 @@ pw.Widget _buildTitleBanner(
         pw.Image(assets.titleCadre, fit: pw.BoxFit.cover),
         pw.Center(
           child: pw.Text(text, style: styles.title),
+        ),
+      ],
+    ),
+  );
+}
+
+pw.Widget _buildPriceRow(
+  String label,
+  String value,
+  pw.TextStyle labelStyle,
+  pw.TextStyle valueStyle,
+) {
+  return pw.Padding(
+    padding: const pw.EdgeInsets.only(left: 20, bottom: 4),
+    child: pw.Row(
+      children: [
+        pw.Expanded(
+          child: pw.Text(label, style: labelStyle),
+        ),
+        pw.SizedBox(width: 12),
+        pw.Text(value, style: valueStyle),
+      ],
+    ),
+  );
+}
+
+pw.Widget _buildComplementOptionsRow(_PdfTemplateStyles styles) {
+  return pw.Row(
+    crossAxisAlignment: pw.CrossAxisAlignment.start,
+    children: [
+      pw.Expanded(child: _buildComplementOptionBox(1, styles)),
+      pw.SizedBox(width: 10),
+      pw.Expanded(child: _buildComplementOptionBox(2, styles)),
+      pw.SizedBox(width: 10),
+      pw.Expanded(child: _buildComplementOptionBox(3, styles)),
+    ],
+  );
+}
+
+pw.Widget _buildComplementOptionBox(
+  int optionIndex,
+  _PdfTemplateStyles styles,
+) {
+  final option = getContractComplementOption(optionIndex);
+
+  return pw.Container(
+    padding: const pw.EdgeInsets.all(10),
+    decoration: pw.BoxDecoration(
+      border: pw.Border.all(color: PdfColors.blueGrey800),
+      color: PdfColors.blue50,
+    ),
+    child: pw.Column(
+      crossAxisAlignment: pw.CrossAxisAlignment.start,
+      children: [
+        pw.Center(
+          child: pw.Text(option.title, style: styles.bold),
+        ),
+        pw.SizedBox(height: 10),
+        pw.Text('Paiement comptant', style: styles.classic),
+        pw.SizedBox(height: 3),
+        pw.Text(
+          '${formatEuroAmount(calculateDisplayedOptionSingleTtc(optionIndex))} €',
+          style: styles.bold,
+        ),
+        pw.SizedBox(height: 10),
+        pw.Text('12 mensualités', style: styles.classic),
+        pw.SizedBox(height: 3),
+        pw.Text(
+          '${formatEuroAmount(calculateDisplayedOptionMonthlyTtc(optionIndex))} € / mois',
+          style: styles.bold,
         ),
       ],
     ),
