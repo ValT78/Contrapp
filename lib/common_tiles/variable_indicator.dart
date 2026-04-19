@@ -8,7 +8,6 @@ class VariableIndicator<T> extends StatelessWidget {
   final double? width;
   final double? height;
   final double borderRadius;
-  final bool showShadow;
   final EdgeInsetsGeometry padding;
   final String? label;
   final ValueListenable<T>? variableNotifier;
@@ -23,7 +22,6 @@ class VariableIndicator<T> extends StatelessWidget {
     this.width,
     this.height,
     this.borderRadius = 80,
-    this.showShadow = true,
     this.padding = const EdgeInsets.fromLTRB(8, 0, 8, 0),
     this.label,
     this.variableNotifier,
@@ -59,16 +57,14 @@ class VariableIndicator<T> extends StatelessWidget {
           color: color[900]!,
           width: 2,
         ),
-        boxShadow: showShadow
-            ? [
-                BoxShadow(
-                  color: Colors.grey.withValues(alpha: 0.5),
-                  spreadRadius: 7,
-                  blurRadius: 10,
-                  offset: const Offset(0, 5),
-                ),
-              ]
-            : const [],
+        boxShadow: [
+          BoxShadow(
+            color: Colors.grey.withValues(alpha: 0.4),
+            spreadRadius: 7,
+            blurRadius: 7,
+            offset: const Offset(5, 5),
+          ),
+        ],
       ),
       child: label == null
           ? _buildValueRow(displayValue)
@@ -84,7 +80,7 @@ class VariableIndicator<T> extends StatelessWidget {
                     color: color[900]!,
                   ),
                 ),
-                const SizedBox(height: 6),
+                const SizedBox(height: 3),
                 _buildValueRow(displayValue),
               ],
             ),

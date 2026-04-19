@@ -92,6 +92,7 @@ class _ComplementEditorState extends State<ComplementEditor> {
         _buildComplementBox(complement),
         const SizedBox(height: 16),
         Row(
+          mainAxisAlignment: MainAxisAlignment.center,
           children: [
             CustomFormField<double>(
               color: Colors.green,
@@ -119,10 +120,10 @@ class _ComplementEditorState extends State<ComplementEditor> {
               icon: Icons.calculate,
               textSize: 30,
               width: 200,
+              height: 110,
               borderRadius: 18,
-              showShadow: false,
               padding: const EdgeInsets.all(18),
-              label: 'Total de base HT',
+              label: 'Total HT',
               variableNotifier: totalHTNotifier,
               value: totalHTNotifier.value,
               formatter: (value) => '$value €',
@@ -145,7 +146,7 @@ class _ComplementEditorState extends State<ComplementEditor> {
         border: Border.all(color: _settingsColor[300]!, width: 2),
       ),
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.center,
         children: [
           Text(
             'Base du contrat',
@@ -166,7 +167,6 @@ class _ComplementEditorState extends State<ComplementEditor> {
                 textSize: 30,
                 width: 255,
                 borderRadius: 18,
-                showShadow: false,
                 padding: const EdgeInsets.all(18),
                 label: 'Prix main d\'oeuvre HT',
                 variableNotifier: montantHTNotifier,
@@ -179,7 +179,6 @@ class _ComplementEditorState extends State<ComplementEditor> {
                 textSize: 30,
                 width: 255,
                 borderRadius: 18,
-                showShadow: false,
                 padding: const EdgeInsets.all(18),
                 label: 'Temps de travail',
                 variableNotifier: hoursOfWorkNotifier,
@@ -405,13 +404,12 @@ class _ComplementOptionCard extends StatelessWidget {
           ),
           const SizedBox(height: 16),
           CustomFormField<double>(
-            key: ValueKey('coefficient-$optionIndex-${option.coefficient}'),
             color: _settingsColor,
             icon: Icons.percent,
             textSize: 24,
             keyboardType: const TextInputType.numberWithOptions(decimal: true),
             initValue: option.coefficient,
-            label: optionIndex == 1 ? 'Coeff x1 -> x12 (%)' : 'Coefficient (%)',
+            label: optionIndex == 1 ? 'Coeff x1 -> x12 (%)' : 'Coeff Option ${optionIndex-1} -> $optionIndex (%)',
             hintText: '100',
             valueFormatter: formatEuroAmount,
             onChanged: (value) {
@@ -427,7 +425,6 @@ class _ComplementOptionCard extends StatelessWidget {
             textSize: 28,
             width: double.infinity,
             borderRadius: 14,
-            showShadow: false,
             padding: const EdgeInsets.all(14),
             label: 'Théorique x1 TTC',
             value: theoreticalSingle,
@@ -435,9 +432,6 @@ class _ComplementOptionCard extends StatelessWidget {
           ),
           const SizedBox(height: 12),
           CustomFormField<String>(
-            key: ValueKey(
-              'actual-single-$optionIndex-${option.actualSinglePriceTtc}',
-            ),
             color: _singlePriceColor,
             icon: Icons.edit_note,
             textSize: 24,
@@ -458,7 +452,6 @@ class _ComplementOptionCard extends StatelessWidget {
             textSize: 28,
             width: double.infinity,
             borderRadius: 14,
-            showShadow: false,
             padding: const EdgeInsets.all(14),
             label: 'Théorique x12 TTC / mois',
             value: theoreticalMonthly,
@@ -466,9 +459,6 @@ class _ComplementOptionCard extends StatelessWidget {
           ),
           const SizedBox(height: 12),
           CustomFormField<String>(
-            key: ValueKey(
-              'actual-monthly-$optionIndex-${option.actualMonthlyPriceTtc}',
-            ),
             color: _monthlyPriceColor,
             icon: Icons.calendar_month,
             textSize: 24,
