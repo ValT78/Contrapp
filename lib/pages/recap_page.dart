@@ -1,11 +1,9 @@
 import 'dart:math';
 
-import 'package:contrapp/common_tiles/custom_form_field.dart';
 import 'package:contrapp/common_tiles/number_indicator.dart';
 import 'package:contrapp/common_tiles/super_title.dart';
 import 'package:contrapp/common_tiles/variable_indicator.dart';
 import 'package:contrapp/main.dart';
-import 'package:contrapp/specific_tiles/astreinte_button.dart';
 import 'package:flutter/material.dart';
 import 'package:contrapp/custom_navbar.dart';
 import 'package:contrapp/common_tiles/bouncy_action_button.dart';
@@ -80,27 +78,7 @@ class RecapPage extends StatelessWidget {
                   ],
                 ),
                 const Spacer(),
-                const SizedBox(height: 20),
-                Row(
-                  children: [
-                    const AstreinteButton(),
-                    const Spacer(),
-                    CustomFormField(
-                      color: Colors.green,
-                      icon: Icons.access_time,
-                      textSize: 60,
-                      height: 100,
-                      width: 300,
-                      onChanged: (double value) {
-                        tauxHoraire = value;
-                        recomputeContractTotalsFromMachines();
-                      },
-                      initValue: tauxHoraire,
-                      label: "Taux Horaire",
-                    ),
-                  ],
-                ),
-                const Spacer(),
+                const SizedBox(height: 30),
                 Column(
                   children: [
                     const Padding(

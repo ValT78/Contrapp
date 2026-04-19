@@ -6,12 +6,16 @@ class CustomFormField<T> extends StatefulWidget {
   final double textSize;
   final double? height;
   final double? width;
+  final bool enabled;
   final bool textAlign;
   final String? label;
   final String? hintText;
+  final TextInputType? keyboardType;
   final double horizontalMargin;
+  final int maxLines;
   final FocusNode? focusNode;
   final TextEditingController? controller;
+  final String Function(T value)? valueFormatter;
 
   final T initValue;
   final ValueChanged<T> onChanged;
@@ -25,15 +29,19 @@ class CustomFormField<T> extends StatefulWidget {
       required this.textSize,
       this.height,
       this.width,
+      this.enabled = true,
       this.textAlign = false,
       this.label,
       this.hintText,
+      this.keyboardType,
       required this.onChanged,
       required this.initValue,
       this.horizontalMargin = 0,
+      this.maxLines = 1,
       this.onTap,
       this.focusNode,
-      this.controller});
+      this.controller,
+      this.valueFormatter});
 
   static FormFieldState? of(BuildContext context) =>
       context.findAncestorStateOfType<FormFieldState>();
@@ -55,7 +63,7 @@ class FormFieldState<T> extends State<CustomFormField<T>> {
     _ownsTextController = widget.controller == null;
     _focusNode = widget.focusNode ?? FocusNode();
     _textController = widget.controller ?? TextEditingController();
-    _textController.text = widget.initValue.toString();
+    _textController.text = _formatValue(widget.initValue);
 
     _focusNode.addListener(() {
       if (_focusNode.hasFocus) {
@@ -71,7 +79,7 @@ class FormFieldState<T> extends State<CustomFormField<T>> {
   void didUpdateWidget(covariant CustomFormField<T> oldWidget) {
     super.didUpdateWidget(oldWidget);
 
-    final nextValue = widget.initValue.toString();
+    final nextValue = _formatValue(widget.initValue);
     if (oldWidget.initValue != widget.initValue &&
         _textController.text != nextValue) {
       _textController.text = nextValue;
@@ -103,6 +111,10 @@ class FormFieldState<T> extends State<CustomFormField<T>> {
       child: TextFormField(
         controller: _textController,
         focusNode: _focusNode,
+        enabled: widget.enabled,
+        keyboardType: widget.keyboardType,
+        minLines: 1,
+        maxLines: widget.maxLines,
         decoration: InputDecoration(
           hintText: widget.hintText,
           hintStyle: TextStyle(
@@ -114,7 +126,7 @@ class FormFieldState<T> extends State<CustomFormField<T>> {
           labelStyle: TextStyle(
             fontSize: widget.textSize / 2,
             fontWeight: FontWeight.bold,
-            color: widget.color[600],
+            color: widget.enabled ? widget.color[600] : widget.color[300],
           ),
           enabledBorder: UnderlineInputBorder(
             borderSide: BorderSide(
@@ -128,9 +140,15 @@ class FormFieldState<T> extends State<CustomFormField<T>> {
               width: 2.0,
             ),
           ),
+          disabledBorder: UnderlineInputBorder(
+            borderSide: BorderSide(
+              color: widget.color[300]!,
+              width: 2.0,
+            ),
+          ),
           prefixIcon: Icon(
             widget.icon,
-            color: widget.color[900],
+            color: widget.enabled ? widget.color[900] : widget.color[300],
             size: widget.textSize,
           ),
           // contentPadding: const EdgeInsets.only(left: 5),
@@ -140,7 +158,7 @@ class FormFieldState<T> extends State<CustomFormField<T>> {
         style: TextStyle(
           fontSize: widget.textSize * 0.75,
           fontWeight: FontWeight.bold,
-          color: widget.color[900]!,
+          color: widget.enabled ? widget.color[900]! : widget.color[300]!,
         ),
         onChanged: _whenFieldChanged,
         onTap:
@@ -149,12 +167,21 @@ class FormFieldState<T> extends State<CustomFormField<T>> {
     );
   }
 
+  String _formatValue(T value) {
+    if (widget.valueFormatter != null) {
+      return widget.valueFormatter!(value);
+    }
+
+    return value.toString();
+  }
+
   void _whenFieldChanged(String value) {
     if (T == int) {
       int? parsedValue = int.tryParse(value);
       widget.onChanged((parsedValue ?? 0) as T);
     } else if (T == double) {
-      double? parsedValue = double.tryParse(value);
+      final normalizedValue = value.replaceAll(',', '.').trim();
+      double? parsedValue = double.tryParse(normalizedValue);
       widget.onChanged((parsedValue ?? 0.0) as T);
     } else {
       widget.onChanged(value as T);

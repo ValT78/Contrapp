@@ -1,85 +1,133 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
-class VariableIndicator<T> extends StatefulWidget {
+class VariableIndicator<T> extends StatelessWidget {
   final MaterialColor color;
   final IconData icon;
   final double textSize;
   final double? width;
   final double? height;
+  final double borderRadius;
+  final bool showShadow;
+  final EdgeInsetsGeometry padding;
+  final String? label;
+  final ValueListenable<T>? variableNotifier;
+  final T? value;
+  final String Function(T value)? formatter;
 
-  final ValueNotifier<T> variableNotifier;
-
-
-const VariableIndicator({
+  const VariableIndicator({
     super.key,
     required this.color,
     required this.icon,
     required this.textSize,
     this.width,
     this.height,
-    required this.variableNotifier,
-  });
+    this.borderRadius = 80,
+    this.showShadow = true,
+    this.padding = const EdgeInsets.fromLTRB(8, 0, 8, 0),
+    this.label,
+    this.variableNotifier,
+    this.value,
+    this.formatter,
+  }) : assert(variableNotifier != null || value != null);
 
-  static VariableIndicatorState? of(BuildContext context) => context.findAncestorStateOfType<VariableIndicatorState>();
-
-  @override
-  VariableIndicatorState<T> createState() => VariableIndicatorState<T>();
-}
-
-class VariableIndicatorState<T> extends State<VariableIndicator<T>> {
-    
   @override
   Widget build(BuildContext context) {
+    if (variableNotifier != null) {
+      return ValueListenableBuilder<T>(
+        valueListenable: variableNotifier!,
+        builder: (context, currentValue, child) {
+          return _buildIndicator(currentValue);
+        },
+      );
+    }
+
+    return _buildIndicator(value as T);
+  }
+
+  Widget _buildIndicator(T currentValue) {
+    final displayValue = _formatValue(currentValue);
+
     return Container(
-      width: widget.width,
-      height: widget.height,
-      padding: const EdgeInsets.fromLTRB(8, 0, 8, 0),
+      width: width,
+      height: height,
+      padding: padding,
       decoration: BoxDecoration(
-        color: widget.color[200],
-        borderRadius: BorderRadius.circular(80),
+        color: color[200],
+        borderRadius: BorderRadius.circular(borderRadius),
         border: Border.all(
-          color: widget.color[800]!,
+          color: color[900]!,
           width: 2,
         ),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.grey.withValues(alpha: 0.5), // Increase opacity to make the shadow more visible
-            spreadRadius: 7,
-            blurRadius: 10,
-            offset: const Offset(0, 5),
-          ),
-        ],
-      ),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          ValueListenableBuilder<dynamic>(
-            valueListenable: widget.variableNotifier,
-            builder: (context, value, child) {
-              return Text(
-                T==String ? value : T==int ? value.toString() : value.toStringAsFixed(1),
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  fontSize: widget.textSize,
-                  fontWeight: FontWeight.bold,
-                  color: widget.color[800]!,
+        boxShadow: showShadow
+            ? [
+                BoxShadow(
+                  color: Colors.grey.withValues(alpha: 0.5),
+                  spreadRadius: 7,
+                  blurRadius: 10,
+                  offset: const Offset(0, 5),
                 ),
-              );
-            },
-          ),
-          Icon(
-            widget.icon,
-            color: widget.color[800]!,
-            size: widget.textSize,
-          ),
-        ],
+              ]
+            : const [],
       ),
+      child: label == null
+          ? _buildValueRow(displayValue)
+          : Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  label!,
+                  style: TextStyle(
+                    fontSize: textSize * 0.55,
+                    fontWeight: FontWeight.bold,
+                    color: color[900]!,
+                  ),
+                ),
+                const SizedBox(height: 6),
+                _buildValueRow(displayValue),
+              ],
+            ),
     );
   }
 
-  @override
-  void dispose() {
-    super.dispose();
-    // widget.variableNotifier.dispose();
+  Widget _buildValueRow(String displayValue) {
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: [
+        Icon(
+          icon,
+          color: color[900]!,
+          size: textSize,
+        ),
+        Flexible(
+          child: Text(
+            displayValue,
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              fontSize: textSize,
+              fontWeight: FontWeight.bold,
+              color: color[900]!,
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  String _formatValue(T currentValue) {
+    if (formatter != null) {
+      return formatter!(currentValue);
+    }
+
+    if (currentValue is int) {
+      return currentValue.toString();
+    }
+
+    if (currentValue is double) {
+      return currentValue.toStringAsFixed(1);
+    }
+
+    return currentValue.toString();
   }
 }

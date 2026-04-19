@@ -272,6 +272,7 @@ class MachineTile extends StatelessWidget {
                         textSize: 50,
                         width: screenWidth * 2 / 3 - 100,
                         label: "Marque - Modèle - Emplacement - Informations",
+                        maxLines: 4,
                         onChanged: (value) {
                           machine.information.value = value;
                         },

@@ -1,7 +1,16 @@
+import 'package:contrapp/common_tiles/custom_form_field.dart';
+import 'package:contrapp/common_tiles/variable_indicator.dart';
 import 'package:contrapp/main.dart';
 import 'package:contrapp/object/complement.dart';
 import 'package:contrapp/specific_tiles/tva_button.dart';
 import 'package:flutter/material.dart';
+
+const MaterialColor _complementColor = Colors.teal;
+const MaterialColor _singlePriceColor = Colors.indigo;
+const MaterialColor _monthlyPriceColor = Colors.deepPurple;
+const MaterialColor _timeColor = Colors.deepOrange;
+const MaterialColor _totalColor = Colors.green;
+const MaterialColor _settingsColor = Colors.blueGrey;
 
 double? _parseNullablePrice(String value) {
   final normalized = value.replaceAll(',', '.').trim();
@@ -25,6 +34,7 @@ class _ComplementEditorState extends State<ComplementEditor> {
     return AnimatedBuilder(
       animation: Listenable.merge([
         montantHTNotifier,
+        hoursOfWorkNotifier,
         totalHTNotifier,
         montantTTCNotifier,
       ]),
@@ -41,28 +51,29 @@ class _ComplementEditorState extends State<ComplementEditor> {
                 color: Colors.blue[50],
                 borderRadius: BorderRadius.circular(18),
               ),
-              child: useWideLayout
-                  ? Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Expanded(
-                          flex: 5,
-                          child: _buildLeftPanel(),
+              child:
+                  useWideLayout //En mode petit ou grand écran, on adapte la disposition pour garder une bonne lisibilité
+                      ? Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Expanded(
+                              flex: 5,
+                              child: _buildLeftPanel(),
+                            ),
+                            const SizedBox(width: 20),
+                            Expanded(
+                              flex: 7,
+                              child: _buildOptionsPanel(),
+                            ),
+                          ],
+                        )
+                      : Column(
+                          children: [
+                            _buildLeftPanel(),
+                            const SizedBox(height: 20),
+                            _buildOptionsPanel(),
+                          ],
                         ),
-                        const SizedBox(width: 20),
-                        Expanded(
-                          flex: 7,
-                          child: _buildOptionsPanel(),
-                        ),
-                      ],
-                    )
-                  : Column(
-                      children: [
-                        _buildLeftPanel(),
-                        const SizedBox(height: 20),
-                        _buildOptionsPanel(),
-                      ],
-                    ),
             );
           },
         );
@@ -76,97 +87,185 @@ class _ComplementEditorState extends State<ComplementEditor> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        _buildIndicatorCard(
-          title: 'Prix main d\'oeuvre HT',
-          value: '${formatEuroAmount(montantHT)} €',
-          color: Colors.indigo,
-          icon: Icons.engineering,
-        ),
-        if (variablesContrat['hasAstreinte'] == true)
-          Padding(
-            padding: const EdgeInsets.only(top: 12),
-            child: _buildIndicatorCard(
-              title: 'Astreinte HT',
-              value: montantAstreinte == 0
-                  ? 'Offerte'
-                  : '${formatEuroAmount(montantAstreinte)} €',
-              color: Colors.deepOrange,
-              icon: Icons.access_time_filled,
-            ),
-          ),
-        const SizedBox(height: 18),
-        const TvaButton(),
-        const SizedBox(height: 24),
+        _buildSettingsPanel(),
+        const SizedBox(height: 20),
+        _buildComplementBox(complement),
+        const SizedBox(height: 16),
         Row(
           children: [
-            Expanded(
-              child: Text(
-                'Prestations complémentaires',
-                style: TextStyle(
-                  color: Colors.blue[900],
-                  fontSize: 28,
-                  fontWeight: FontWeight.bold,
-                ),
+            CustomFormField<double>(
+                color: Colors.green,
+                icon: Icons.schedule,
+                width: 150,
+                height: 80,
+                textSize: 40,
+                keyboardType:
+                    const TextInputType.numberWithOptions(decimal: true),
+                initValue: tauxHoraire,
+                label: 'Taux horaire',
+                hintText: '0',
+                valueFormatter: (currentValue) {
+                  return formatEuroAmount(currentValue);
+                },
+                onChanged: (value) {
+                  tauxHoraire = value;
+                  recomputeContractTotalsFromMachines();
+                  setState(() {});
+                },
               ),
-            ),
-            ElevatedButton.icon(
-              onPressed: () {
-                setState(() {
-                  complement.addService();
-                });
-              },
-              style: ElevatedButton.styleFrom(
-                backgroundColor: Colors.green,
-                foregroundColor: Colors.white,
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 24, vertical: 18),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(14),
-                ),
-              ),
-              icon: const Icon(Icons.add, size: 28),
-              label: const Text(
-                'Add',
-                style: TextStyle(
-                  fontSize: 24,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
+            const SizedBox(width: 14),
+            const TvaButton(),
+            const SizedBox(width: 14),
+            VariableIndicator<int>(
+              color: _totalColor,
+              icon: Icons.calculate,
+              textSize: 30,
+              width: 255,
+              borderRadius: 18,
+              showShadow: false,
+              padding: const EdgeInsets.all(18),
+              label: 'Total de base HT',
+              variableNotifier: totalHTNotifier,
+              value: totalHTNotifier.value,
+              formatter: (value) => '$value €',
             ),
           ],
         ),
-        const SizedBox(height: 14),
-        if (complement.services.isEmpty)
-          Container(
-            width: double.infinity,
-            padding: const EdgeInsets.all(20),
-            decoration: BoxDecoration(
-              color: Colors.blue[100],
-              borderRadius: BorderRadius.circular(14),
-            ),
-            child: Text(
-              'Ajoutez ici les prestations qui doivent s\'ajouter au prix de base.',
-              style: TextStyle(
-                color: Colors.blue[900],
-                fontSize: 22,
-                fontWeight: FontWeight.bold,
-              ),
+      ],
+    );
+  }
+
+  Widget _buildSettingsPanel() {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(18),
+      decoration: BoxDecoration(
+        color: _settingsColor[50],
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: _settingsColor[300]!, width: 2),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'Base du contrat',
+            style: TextStyle(
+              color: _settingsColor[900],
+              fontSize: 26,
+              fontWeight: FontWeight.bold,
             ),
           ),
-        ...complement.services.map((service) {
-          return Padding(
-            padding: const EdgeInsets.only(bottom: 10),
-            child: _buildServiceCard(service),
-          );
-        }),
-        const SizedBox(height: 10),
-        _buildIndicatorCard(
-          title: 'Total de base HT',
-          value: '${formatEuroAmount(complementBaseTotalHt)} €',
-          color: Colors.green,
-          icon: Icons.calculate,
-        ),
-      ],
+          const SizedBox(height: 14),
+          Wrap(
+            spacing: 14,
+            runSpacing: 14,
+            children: [
+              VariableIndicator<int>(
+                color: _totalColor,
+                icon: Icons.engineering,
+                textSize: 30,
+                width: 255,
+                borderRadius: 18,
+                showShadow: false,
+                padding: const EdgeInsets.all(18),
+                label: 'Prix main d\'oeuvre HT',
+                variableNotifier: montantHTNotifier,
+                value: montantHTNotifier.value,
+                formatter: (value) => '$value €',
+              ),
+              VariableIndicator<double>(
+                color: _timeColor,
+                icon: Icons.timelapse,
+                textSize: 30,
+                width: 255,
+                borderRadius: 18,
+                showShadow: false,
+                padding: const EdgeInsets.all(18),
+                label: 'Temps de travail',
+                variableNotifier: hoursOfWorkNotifier,
+                value: hoursOfWorkNotifier.value,
+                formatter: (value) => '${formatEuroAmount(value)} h',
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildComplementBox(ContractComplement complement) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(18),
+      decoration: BoxDecoration(
+        color: _complementColor[50],
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: _complementColor[300]!, width: 2),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  'Compléments optionnels',
+                  style: TextStyle(
+                    color: _complementColor[900],
+                    fontSize: 26,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+              ),
+              ElevatedButton.icon(
+                onPressed: () {
+                  setState(() {
+                    complement.addService();
+                  });
+                },
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: _complementColor,
+                  foregroundColor: Colors.white,
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                ),
+                icon: const Icon(Icons.add, size: 24),
+                label: const Text(
+                  'Add',
+                  style: TextStyle(
+                    fontSize: 22,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          if (complement.services.isEmpty)
+            Padding(
+              padding: const EdgeInsets.only(top: 14),
+              child: Text(
+                'Prestations qui s\'ajoutent au prix main d\'oeuvre.',
+                style: TextStyle(
+                  color: _complementColor[900],
+                  fontSize: 18,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+            ),
+          ...complement.services.asMap().entries.map((entry) {
+            return Column(
+              children: [
+                const Divider(height: 22),
+                _buildServiceRow(entry.value),
+              ],
+            );
+          }),
+        ],
+      ),
     );
   }
 
@@ -176,6 +275,7 @@ class _ComplementEditorState extends State<ComplementEditor> {
       children: [
         Text(
           'Options tarifaires TTC',
+          textAlign: TextAlign.center,
           style: TextStyle(
             color: Colors.blue[900],
             fontSize: 28,
@@ -200,122 +300,69 @@ class _ComplementEditorState extends State<ComplementEditor> {
     );
   }
 
-  Widget _buildServiceCard(ComplementService service) {
-    return Container(
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: Colors.blue.shade200, width: 2),
-      ),
-      padding: const EdgeInsets.all(14),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Expanded(
-            flex: 3,
-            child: _buildTextField(
-              key: ObjectKey(service),
-              value: service.name,
-              label: 'Nom',
-              hintText: 'Exemple : Nacelle',
-              icon: Icons.design_services,
-              color: Colors.indigo,
-              onChanged: (value) {
-                service.name = value;
-              },
-            ),
+  Widget _buildServiceRow(ComplementService service) {
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Expanded(
+          flex: 3,
+          child: CustomFormField<String>(
+            key: ObjectKey(service),
+            color: _complementColor,
+            icon: Icons.design_services,
+            textSize: 28,
+            initValue: service.name,
+            label: 'Nom',
+            hintText: 'Exemple : Nacelle',
+            onChanged: (value) {
+              service.name = value;
+            },
           ),
-          const SizedBox(width: 12),
-          SizedBox(
-            width: 180,
-            child: _buildTextField(
-              key: ValueKey('service-price-${service.hashCode}'),
-              value:
-                  service.priceHt == 0 ? '' : formatEuroAmount(service.priceHt),
-              label: 'Prix HT',
-              hintText: '0',
-              icon: Icons.euro,
-              color: Colors.green,
-              keyboardType: TextInputType.number,
-              onChanged: (value) {
-                service.priceHt = _parseNullablePrice(value) ?? 0.0;
+        ),
+        const SizedBox(width: 12),
+        SizedBox(
+          width: 170,
+          child: CustomFormField<double>(
+            color: _complementColor,
+            icon: Icons.euro,
+            textSize: 28,
+            keyboardType: const TextInputType.numberWithOptions(decimal: true),
+            initValue: service.priceHt,
+            label: 'Prix HT',
+            hintText: '0',
+            valueFormatter: (currentValue) {
+              return formatEuroAmount(currentValue);
+            },
+            onChanged: (value) {
+              service.priceHt = value;
+              recomputeContractPriceTotals();
+              setState(() {});
+            },
+          ),
+        ),
+        const SizedBox(width: 12),
+        Container(
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(800),
+            border: Border.all(
+              color: Colors.red[800]!,
+              width: 2,
+            ),
+            color: Color.fromARGB(255, 255, 36, 0),
+          ),
+          child: IconButton(
+            tooltip: 'Supprimer cette prestation',
+            icon: const Icon(Icons.delete),
+            color: Colors.red[50],
+            onPressed: () {
+              setState(() {
+                contractComplement.removeService(service);
                 recomputeContractPriceTotals();
-                setState(() {});
-              },
-            ),
+              });
+            },
           ),
-          const SizedBox(width: 12),
-          Container(
-            margin: const EdgeInsets.only(top: 10),
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(800),
-              border: Border.all(
-                color: Colors.red[900]!,
-                width: 2,
-              ),
-              color: const Color.fromARGB(255, 255, 36, 0),
-            ),
-            child: IconButton(
-              tooltip: 'Supprimer cette prestation',
-              icon: const Icon(Icons.delete),
-              color: Colors.white,
-              onPressed: () {
-                setState(() {
-                  contractComplement.removeService(service);
-                  recomputeContractPriceTotals();
-                });
-              },
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildIndicatorCard({
-    required String title,
-    required String value,
-    required MaterialColor color,
-    required IconData icon,
-  }) {
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(18),
-      decoration: BoxDecoration(
-        color: color[100],
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: color[700]!, width: 2),
-      ),
-      child: Row(
-        children: [
-          Icon(icon, size: 34, color: color[900]),
-          const SizedBox(width: 14),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  title,
-                  style: TextStyle(
-                    fontSize: 18,
-                    fontWeight: FontWeight.bold,
-                    color: color[900],
-                  ),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  value,
-                  style: TextStyle(
-                    fontSize: 34,
-                    fontWeight: FontWeight.bold,
-                    color: color[900],
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 }
@@ -357,62 +404,80 @@ class _ComplementOptionCard extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 16),
-          _buildTextField(
+          CustomFormField<double>(
             key: ValueKey('coefficient-$optionIndex-${option.coefficient}'),
-            value: formatEuroAmount(option.coefficient),
+            color: _settingsColor,
+            icon: Icons.percent,
+            textSize: 24,
+            keyboardType: const TextInputType.numberWithOptions(decimal: true),
+            initValue: option.coefficient,
             label: optionIndex == 1 ? 'Coeff x1 -> x12 (%)' : 'Coefficient (%)',
             hintText: '100',
-            icon: Icons.percent,
-            color: Colors.teal,
-            keyboardType: TextInputType.number,
+            valueFormatter: formatEuroAmount,
             onChanged: (value) {
-              option.coefficient = _parseNullablePrice(value) ?? 100.0;
+              option.coefficient = value;
               recomputeContractPriceTotals();
               onChanged();
             },
           ),
           const SizedBox(height: 14),
-          _PriceInfoBox(
-            title: 'Théorique x1 TTC',
-            value: '${formatEuroAmount(theoreticalSingle)} €',
-            color: Colors.blue,
+          VariableIndicator<double>(
+            color: _singlePriceColor,
+            icon: Icons.euro,
+            textSize: 28,
+            width: double.infinity,
+            borderRadius: 14,
+            showShadow: false,
+            padding: const EdgeInsets.all(14),
+            label: 'Théorique x1 TTC',
+            value: theoreticalSingle,
+            formatter: (value) => formatEuroAmount(value),
           ),
           const SizedBox(height: 12),
-          _buildTextField(
+          CustomFormField<String>(
             key: ValueKey(
               'actual-single-$optionIndex-${option.actualSinglePriceTtc}',
             ),
-            value: option.actualSinglePriceTtc == null
+            color: _singlePriceColor,
+            icon: Icons.edit_note,
+            textSize: 24,
+            keyboardType: const TextInputType.numberWithOptions(decimal: true),
+            initValue: option.actualSinglePriceTtc == null
                 ? ''
                 : formatEuroAmount(option.actualSinglePriceTtc!),
             label: 'Prix réel x1 TTC',
             hintText: formatEuroAmount(theoreticalSingle),
-            icon: Icons.edit_note,
-            color: Colors.green,
-            keyboardType: TextInputType.number,
             onChanged: (value) {
               option.actualSinglePriceTtc = _parseNullablePrice(value);
             },
           ),
           const SizedBox(height: 14),
-          _PriceInfoBox(
-            title: 'Théorique x12 TTC / mois',
-            value: '${formatEuroAmount(theoreticalMonthly)} €',
-            color: Colors.deepPurple,
+          VariableIndicator<double>(
+            color: _monthlyPriceColor,
+            icon: Icons.euro,
+            textSize: 28,
+            width: double.infinity,
+            borderRadius: 14,
+            showShadow: false,
+            padding: const EdgeInsets.all(14),
+            label: 'Théorique x12 TTC / mois',
+            value: theoreticalMonthly,
+            formatter: (value) => formatEuroAmount(value),
           ),
           const SizedBox(height: 12),
-          _buildTextField(
+          CustomFormField<String>(
             key: ValueKey(
               'actual-monthly-$optionIndex-${option.actualMonthlyPriceTtc}',
             ),
-            value: option.actualMonthlyPriceTtc == null
+            color: _monthlyPriceColor,
+            icon: Icons.calendar_month,
+            textSize: 24,
+            keyboardType: const TextInputType.numberWithOptions(decimal: true),
+            initValue: option.actualMonthlyPriceTtc == null
                 ? ''
                 : formatEuroAmount(option.actualMonthlyPriceTtc!),
             label: 'Prix réel x12 TTC / mois',
             hintText: formatEuroAmount(theoreticalMonthly),
-            icon: Icons.calendar_month,
-            color: Colors.deepOrange,
-            keyboardType: TextInputType.number,
             onChanged: (value) {
               option.actualMonthlyPriceTtc = _parseNullablePrice(value);
             },
@@ -421,104 +486,4 @@ class _ComplementOptionCard extends StatelessWidget {
       ),
     );
   }
-}
-
-class _PriceInfoBox extends StatelessWidget {
-  const _PriceInfoBox({
-    required this.title,
-    required this.value,
-    required this.color,
-  });
-
-  final String title;
-  final String value;
-  final MaterialColor color;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: color[100],
-        borderRadius: BorderRadius.circular(14),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            title,
-            style: TextStyle(
-              color: color[900],
-              fontSize: 16,
-              fontWeight: FontWeight.bold,
-            ),
-          ),
-          const SizedBox(height: 6),
-          Text(
-            value,
-            style: TextStyle(
-              color: color[900],
-              fontSize: 28,
-              fontWeight: FontWeight.bold,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-Widget _buildTextField({
-  required Key key,
-  required String value,
-  required String label,
-  required String hintText,
-  required IconData icon,
-  required MaterialColor color,
-  required ValueChanged<String> onChanged,
-  TextInputType? keyboardType,
-}) {
-  return Container(
-    decoration: BoxDecoration(
-      color: color[100]!.withValues(alpha: 0.55),
-      borderRadius: BorderRadius.circular(10),
-    ),
-    child: TextFormField(
-      key: key,
-      initialValue: value,
-      keyboardType: keyboardType,
-      onChanged: onChanged,
-      style: TextStyle(
-        fontSize: 20,
-        fontWeight: FontWeight.bold,
-        color: color[900],
-      ),
-      decoration: InputDecoration(
-        labelText: label,
-        hintText: hintText,
-        prefixIcon: Icon(icon, color: color[900]),
-        labelStyle: TextStyle(
-          color: color[700],
-          fontWeight: FontWeight.bold,
-        ),
-        hintStyle: TextStyle(
-          color: color[700]!.withValues(alpha: 0.7),
-          fontWeight: FontWeight.bold,
-        ),
-        enabledBorder: UnderlineInputBorder(
-          borderSide: BorderSide(
-            color: color[900]!,
-            width: 3,
-          ),
-        ),
-        focusedBorder: UnderlineInputBorder(
-          borderSide: BorderSide(
-            color: color[700]!,
-            width: 2,
-          ),
-        ),
-      ),
-    ),
-  );
 }
