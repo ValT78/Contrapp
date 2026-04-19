@@ -1,19 +1,23 @@
-import 'dart:math';
-
 import 'package:contrapp/common_tiles/custom_form_field.dart';
 import 'package:flutter/material.dart';
 import 'package:contrapp/main.dart';
 
-
-
 class TvaButton extends StatefulWidget {
-  const TvaButton({super.key});
+  const TvaButton({
+    super.key,
+    this.width = 430,
+    this.height = 100,
+  });
+
+  final double width;
+  final double height;
 
   @override
-  AstreinteButtonState createState() => AstreinteButtonState();
+  State<TvaButton> createState() => _TvaButtonState();
 }
 
-class AstreinteButtonState extends State<TvaButton> with SingleTickerProviderStateMixin {
+class _TvaButtonState extends State<TvaButton>
+    with SingleTickerProviderStateMixin {
   late AnimationController _controller;
   late Animation<Offset> _offsetAnimation;
   late FocusNode _textFieldFocusNode;
@@ -22,10 +26,10 @@ class AstreinteButtonState extends State<TvaButton> with SingleTickerProviderSta
   bool _isClicked = variablesContrat['hasCustomTva'];
   double storedTva = customTva;
 
-   @override
+  @override
   void initState() {
     super.initState();
-      _controller = AnimationController(
+    _controller = AnimationController(
       duration: const Duration(milliseconds: 500),
       vsync: this,
     );
@@ -41,97 +45,114 @@ class AstreinteButtonState extends State<TvaButton> with SingleTickerProviderSta
     _textFieldFocusNode = FocusNode();
     textFieldController = TextEditingController(text: customTva.toString());
     _textFieldFocusNode.addListener(() {
-    if (_textFieldFocusNode.hasFocus) {
-      textFieldController.selection = TextSelection(
-        baseOffset: 0,
-        extentOffset: textFieldController.text.length,
-      );
-    }
-  });
+      if (_textFieldFocusNode.hasFocus) {
+        textFieldController.selection = TextSelection(
+          baseOffset: 0,
+          extentOffset: textFieldController.text.length,
+        );
+      }
+    });
 
-    if(_isClicked) {
+    if (_isClicked) {
       _controller.forward();
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    double widthFactor = (MediaQuery.of(context).size.width/ 1920);
+    final buttonWidth = widget.width;
+    final buttonHeight = widget.height;
+    final fieldWidth = buttonWidth * (200 / 430);
+    final toggleWidth = buttonWidth * (330 / 430);
+    final activeFieldOffset = buttonWidth * (230 / 430);
+    final iconSize = buttonHeight * 0.6;
+    final textSize = buttonHeight * 0.3;
+    final horizontalGap = buttonWidth * (10 / 430);
+    final internalPadding = EdgeInsets.all(buttonHeight * 0.1);
+    final borderRadius = BorderRadius.circular(buttonHeight * 0.1);
+
     return ClipRect(
       child: SizedBox(
-        width: 430 * widthFactor,
-        height: max(100* widthFactor, 100),
+        width: buttonWidth,
+        height: buttonHeight,
         child: Stack(
           children: [
             AnimatedPositioned(
               duration: const Duration(milliseconds: 400),
-              left: _isClicked ? 230 * widthFactor : 0,
+              left: _isClicked ? activeFieldOffset : 0,
               child: CustomFormField(
                 color: Colors.teal,
                 icon: Icons.percent,
-                textSize: 57.0 * widthFactor,
+                textSize: buttonHeight * 0.57,
                 onChanged: (value) {
                   customTva = value;
                   storedTva = value;
                 },
-                height: max(100* widthFactor, 100),
-                width: 200 * widthFactor,
+                height: buttonHeight,
+                width: fieldWidth,
                 initValue: customTva,
                 label: 'Taux TVA',
-                )
+                focusNode: _textFieldFocusNode,
+                controller: textFieldController,
+              ),
             ),
             SlideTransition(
-              position: _offsetAnimation,
-              child: InkWell(
-                onTap: () {
-                  setState(() {
-                    _isClicked = !_isClicked;
-                    variablesContrat['hasCustomTva'] = _isClicked;
-                    if (_isClicked) {
-                      _controller.forward();
-                      _textFieldFocusNode.requestFocus();
-                      customTva = storedTva;
-                    } else {
-                      _controller.reverse();
-                      _textFieldFocusNode.unfocus();
-                      customTva = 20;
-                    }
-                  });
-                },
-                child: Material(
-                  color: Colors.transparent, // Pour que le Material soit transparent
-                  child: Container(
-                    width: 330 * widthFactor,
-                    padding: const EdgeInsets.all(10.0),
-                    alignment: Alignment.centerRight,
-                    decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(10), // Ajouter des bords arrondis
-                      color: _isClicked ? Colors.teal : Colors.red[700],
-                    ),
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.end, // Ajout de cette ligne
-                      children: [
-                        Icon(
-                          _isClicked ? Icons.check_box_rounded : Icons.attach_money_rounded,
-                          color: Colors.white,
-                          size: 60.0 * widthFactor,
-                        ),
-                        const SizedBox(width: 10.0),
-                        Text(
-                          'Modifier\n   TVA',
-                          style: TextStyle(
-                            fontSize: 30.0 * widthFactor, // Augmenter la taille du texte entré
-                            color: Colors.white, // Changer la couleur du texte entré en magenta
-                            fontWeight: FontWeight.bold,
+                position: _offsetAnimation,
+                child: InkWell(
+                  onTap: () {
+                    setState(() {
+                      _isClicked = !_isClicked;
+                      variablesContrat['hasCustomTva'] = _isClicked;
+                      if (_isClicked) {
+                        _controller.forward();
+                        _textFieldFocusNode.requestFocus();
+                        customTva = storedTva;
+                      } else {
+                        _controller.reverse();
+                        _textFieldFocusNode.unfocus();
+                        customTva = 20;
+                      }
+                    });
+                  },
+                  child: Material(
+                    color: Colors
+                        .transparent, // Pour que le Material soit transparent
+                    child: Container(
+                      width: toggleWidth,
+                      padding: internalPadding,
+                      alignment: Alignment.centerRight,
+                      decoration: BoxDecoration(
+                        borderRadius:
+                            borderRadius, // Ajouter des bords arrondis
+                        color: _isClicked ? Colors.teal : Colors.red[700],
+                      ),
+                      child: Row(
+                        mainAxisAlignment:
+                            MainAxisAlignment.end, // Ajout de cette ligne
+                        children: [
+                          Icon(
+                            _isClicked
+                                ? Icons.check_box_rounded
+                                : Icons.attach_money_rounded,
+                            color: Colors.white,
+                            size: iconSize,
                           ),
-                        ),
-                      ],
+                          SizedBox(width: horizontalGap),
+                          Text(
+                            'Modifier\n   TVA',
+                            style: TextStyle(
+                              fontSize:
+                                  textSize, // Augmenter la taille du texte entré
+                              color: Colors
+                                  .white, // Changer la couleur du texte entré en magenta
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
                   ),
-                ),
-              )
-
-            ),
+                )),
           ],
         ),
       ),
@@ -141,6 +162,8 @@ class AstreinteButtonState extends State<TvaButton> with SingleTickerProviderSta
   @override
   void dispose() {
     _controller.dispose();
+    _textFieldFocusNode.dispose();
+    textFieldController.dispose();
     super.dispose();
   }
 }

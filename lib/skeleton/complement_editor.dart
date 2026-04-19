@@ -94,33 +94,31 @@ class _ComplementEditorState extends State<ComplementEditor> {
         Row(
           children: [
             CustomFormField<double>(
-                color: Colors.green,
-                icon: Icons.schedule,
-                width: 150,
-                height: 80,
-                textSize: 40,
-                keyboardType:
-                    const TextInputType.numberWithOptions(decimal: true),
-                initValue: tauxHoraire,
-                label: 'Taux horaire',
-                hintText: '0',
-                valueFormatter: (currentValue) {
-                  return formatEuroAmount(currentValue);
-                },
-                onChanged: (value) {
-                  tauxHoraire = value;
-                  recomputeContractTotalsFromMachines();
-                  setState(() {});
-                },
-              ),
-            const SizedBox(width: 14),
-            const TvaButton(),
+              color: Colors.green,
+              icon: Icons.schedule,
+              width: 150,
+              height: 80,
+              textSize: 40,
+              keyboardType:
+                  const TextInputType.numberWithOptions(decimal: true),
+              initValue: tauxHoraire,
+              label: 'Taux horaire',
+              hintText: '0',
+              valueFormatter: (currentValue) {
+                return formatEuroAmount(currentValue);
+              },
+              onChanged: (value) {
+                tauxHoraire = value;
+                recomputeContractTotalsFromMachines();
+                setState(() {});
+              },
+            ),
             const SizedBox(width: 14),
             VariableIndicator<int>(
               color: _totalColor,
               icon: Icons.calculate,
               textSize: 30,
-              width: 255,
+              width: 200,
               borderRadius: 18,
               showShadow: false,
               padding: const EdgeInsets.all(18),
@@ -129,6 +127,8 @@ class _ComplementEditorState extends State<ComplementEditor> {
               value: totalHTNotifier.value,
               formatter: (value) => '$value €',
             ),
+            const SizedBox(width: 14),
+            const TvaButton(width: 340, height: 80),
           ],
         ),
       ],
