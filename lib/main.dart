@@ -16,6 +16,7 @@ import 'pages/recap_page.dart';
 
 export 'package:contrapp/main_helpers/contract_address_helpers.dart';
 export 'package:contrapp/main_helpers/contract_duration_helpers.dart';
+export 'package:contrapp/main_helpers/contract_signer_helpers.dart';
 export 'package:contrapp/main_helpers/contract_state.dart';
 export 'package:contrapp/main_helpers/contract_storage.dart';
 export 'package:contrapp/main_helpers/contract_totals.dart';

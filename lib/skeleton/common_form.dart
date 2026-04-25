@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart'; // Importez le package intl
 import 'package:contrapp/main.dart'; // Importez le fichier main.dart
 import 'package:contrapp/common_tiles/super_title.dart'; // Importez le fichier super_title.dart
-import 'package:contrapp/specific_tiles/contractor_address_picker.dart';
+import 'package:contrapp/specific_tiles/saved_value_picker.dart';
 
 class CommonForm extends StatefulWidget {
   const CommonForm({super.key});
@@ -186,13 +186,54 @@ class CommonFormState extends State<CommonForm> {
                 const SizedBox(width: 10),
                 Expanded(
                   flex: 9, // Le widget rouge occupe 1/2 de l'espace disponible
-                  child: const ContractorAddressPicker(),
+                  child: _buildContractorAddressPicker(),
                 ),
               ],
             ),
           ],
         ),
       ),
+    );
+  }
+
+  Widget _buildContractorAddressPicker() {
+    return SavedValuePicker(
+      values: () => contractorAddresses,
+      selectedValue: () =>
+          variablesContrat['adressePrestataire']?.toString() ?? '',
+      normalizeValue: normalizeContractorAddress,
+      onSelect: selectContractorAddress,
+      onAdd: addContractorAddress,
+      onRemove: removeContractorAddress,
+      onSetFavorite: setDefaultContractorAddress,
+      color: Colors.red,
+      icon: Icons.store,
+      itemIcon: Icons.location_on_outlined,
+      title: 'Adresse utilisée',
+      emptySelectionText: 'Choisir une adresse',
+      emptyListText: 'Aucune adresse enregistrée',
+      favoriteLabel: 'Par défaut',
+      favoriteTooltip: 'Définir comme adresse par défaut',
+      currentFavoriteTooltip: 'Adresse par défaut actuelle',
+      addLabel: 'Ajouter une adresse',
+      addDialogTitle: 'Ajouter une adresse',
+      inputLabel: 'Nouvelle adresse',
+      inputHint: 'Route de Sainte-Cecile | 84830 SERIGNAN',
+      emptyInputError: 'L\'adresse ne peut pas etre vide.',
+      duplicateInputError: 'Cette adresse existe deja dans le .contrapp.',
+      addEmptySnackText: 'Adresse vide : aucun ajout effectue',
+      setFavoriteErrorText:
+          'Impossible de definir cette adresse comme valeur par defaut',
+      removeTitle: 'Suppression',
+      removeQuestion: 'Supprimer cette adresse ?',
+      removeWarning:
+          'Cette suppression est destructive et definitive. Elle sera retiree du .contrapp pour les prochaines sessions.',
+      infoText:
+          'Utilisez "$contractorAddressLineDelimiter" pour forcer un saut de ligne dans l\'en-tête du contrat.',
+      removedValueDisplay: formatContractorAddressForContract,
+      menuWidth: 520,
+      entryHeight: 82,
+      inputTextSize: 42,
     );
   }
 

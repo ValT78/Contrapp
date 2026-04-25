@@ -8,7 +8,7 @@ import 'package:flutter/material.dart';
 import 'package:contrapp/custom_navbar.dart';
 import 'package:contrapp/common_tiles/bouncy_action_button.dart';
 import 'package:contrapp/create_pdf.dart';
-import 'package:contrapp/specific_tiles/contract_duration_picker.dart';
+import 'package:contrapp/specific_tiles/saved_value_picker.dart';
 
 class RecapPage extends StatelessWidget {
   const RecapPage({super.key});
@@ -196,9 +196,19 @@ class RecapPage extends StatelessWidget {
                   ],
                 ),
                 const Spacer(),
-                const SizedBox(
-                  width: 820,
-                  child: ContractDurationPicker(),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    SizedBox(
+                      width: 560,
+                      child: _buildContractDurationPicker(),
+                    ),
+                    const SizedBox(width: 24),
+                    SizedBox(
+                      width: 560,
+                      child: _buildContractSignerPicker(),
+                    ),
+                  ],
                 ),
                 const SizedBox(height: 24),
                 const Row(
@@ -234,6 +244,72 @@ class RecapPage extends StatelessWidget {
           ),
         ),
       ),
+    );
+  }
+
+  Widget _buildContractDurationPicker() {
+    return SavedValuePicker(
+      values: () => contractDurations,
+      selectedValue: () => variablesContrat['dureeContrat']?.toString() ?? '',
+      normalizeValue: normalizeContractDuration,
+      onSelect: selectContractDuration,
+      onAdd: addContractDuration,
+      onRemove: removeContractDuration,
+      onSetFavorite: setDefaultContractDuration,
+      color: Colors.indigo,
+      icon: Icons.event_repeat,
+      itemIcon: Icons.event_note_outlined,
+      title: 'Durée du contrat',
+      emptySelectionText: 'Choisir une durée',
+      emptyListText: 'Aucune durée enregistrée',
+      favoriteLabel: 'Favori',
+      favoriteTooltip: 'Définir comme durée favorite',
+      currentFavoriteTooltip: 'Durée favorite actuelle',
+      addLabel: 'Ajouter une durée',
+      addDialogTitle: 'Ajouter une durée',
+      inputLabel: 'Nouvelle durée',
+      inputHint: '3 ans renouvelable par tacite reconduction',
+      emptyInputError: 'La durée ne peut pas être vide.',
+      duplicateInputError: 'Cette durée existe déjà dans le .contrapp.',
+      addEmptySnackText: 'Durée vide : aucun ajout effectué',
+      setFavoriteErrorText: 'Impossible de définir cette durée comme favorite',
+      removeTitle: 'Suppression',
+      removeQuestion: 'Supprimer cette durée ?',
+      removeWarning:
+          'Cette suppression la retirera du .contrapp pour les prochaines sessions.',
+    );
+  }
+
+  Widget _buildContractSignerPicker() {
+    return SavedValuePicker(
+      values: () => contractSigners,
+      selectedValue: () => variablesContrat['nomSignataire']?.toString() ?? '',
+      normalizeValue: normalizeContractSigner,
+      onSelect: selectContractSigner,
+      onAdd: addContractSigner,
+      onRemove: removeContractSigner,
+      onSetFavorite: setDefaultContractSigner,
+      color: Colors.teal,
+      icon: Icons.draw,
+      itemIcon: Icons.badge_outlined,
+      title: 'Signataire',
+      emptySelectionText: 'Choisir un signataire',
+      emptyListText: 'Aucun signataire enregistré',
+      favoriteLabel: 'Favori',
+      favoriteTooltip: 'Définir comme signataire favori',
+      currentFavoriteTooltip: 'Signataire favori actuel',
+      addLabel: 'Ajouter un signataire',
+      addDialogTitle: 'Ajouter un signataire',
+      inputLabel: 'Nom du signataire',
+      inputHint: 'Jean Dupont',
+      emptyInputError: 'Le nom du signataire ne peut pas être vide.',
+      duplicateInputError: 'Ce signataire existe déjà dans le .contrapp.',
+      addEmptySnackText: 'Signataire vide : aucun ajout effectué',
+      setFavoriteErrorText: 'Impossible de définir ce signataire comme favori',
+      removeTitle: 'Suppression',
+      removeQuestion: 'Supprimer ce signataire ?',
+      removeWarning:
+          'Cette suppression le retirera du .contrapp pour les prochaines sessions.',
     );
   }
 }

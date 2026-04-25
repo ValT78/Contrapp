@@ -125,6 +125,9 @@ const Map<String, String> _variableAliases = {
   'dureecontrat': 'dureeContrat',
   'dureeducontrat': 'dureeContrat',
   'durationcontrat': 'dureeContrat',
+  'nomsignataire': 'nomSignataire',
+  'signataire': 'nomSignataire',
+  'signatairecontrat': 'nomSignataire',
 };
 
 const List<String> _supportedVariables = [
@@ -142,6 +145,7 @@ const List<String> _supportedVariables = [
   'montantTTC',
   'date',
   'dureeContrat',
+  'nomSignataire',
   'equipment',
   'operation',
   'calendar',

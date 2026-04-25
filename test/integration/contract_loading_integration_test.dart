@@ -87,6 +87,7 @@ void main() {
         expect(wasLoaded, isTrue);
         expect(app.variablesContrat['entreprise'], 'Client Integration');
         expect(app.variablesContrat['dureeContrat'], '');
+        expect(app.variablesContrat['nomSignataire'], '');
         expect(app.attachList, ['piece_jointe_1']);
         expect(app.equipPicked.equipList, hasLength(1));
         expect(

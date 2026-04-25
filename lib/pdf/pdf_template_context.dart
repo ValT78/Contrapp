@@ -176,6 +176,7 @@ void _prepareContractDataForPdf() {
   variablesContrat['equipPicked'] = equipPicked.equipList;
   ensureContractorAddressSelection();
   ensureContractDurationSelection();
+  ensureContractSignerSelection();
   ensureContractAnnexStructure();
   ensureContractComplementStructure();
   recomputeContractPriceTotals();

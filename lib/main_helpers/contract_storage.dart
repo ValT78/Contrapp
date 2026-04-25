@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:contrapp/main_helpers/contract_address_helpers.dart';
 import 'package:contrapp/main_helpers/contract_duration_helpers.dart';
+import 'package:contrapp/main_helpers/contract_signer_helpers.dart';
 import 'package:contrapp/main_helpers/file_dialog_guard.dart';
 import 'package:contrapp/main_helpers/contract_state.dart';
 import 'package:contrapp/main_helpers/contract_totals.dart';
@@ -94,6 +95,47 @@ Future<bool> setDefaultContractDuration(String duration) async {
   return true;
 }
 
+Future<bool> addContractSigner(String signer) async {
+  final normalizedSigner = normalizeContractSigner(signer);
+  if (normalizedSigner.isEmpty) {
+    return false;
+  }
+
+  if (!contractSigners.contains(normalizedSigner)) {
+    contractSigners.add(normalizedSigner);
+  }
+  selectContractSigner(normalizedSigner);
+  await modifyApp();
+  return true;
+}
+
+Future<void> removeContractSigner(String signer) async {
+  final normalizedSigner = normalizeContractSigner(signer);
+  contractSigners.remove(normalizedSigner);
+
+  final currentSigner = normalizeContractSigner(
+    variablesContrat['nomSignataire']?.toString() ?? '',
+  );
+  if (currentSigner == normalizedSigner) {
+    variablesContrat['nomSignataire'] =
+        contractSigners.isNotEmpty ? contractSigners.first : '';
+  }
+
+  await modifyApp();
+}
+
+Future<bool> setDefaultContractSigner(String signer) async {
+  final normalizedSigner = normalizeContractSigner(signer);
+  if (normalizedSigner.isEmpty || !contractSigners.contains(normalizedSigner)) {
+    return false;
+  }
+
+  contractSigners.remove(normalizedSigner);
+  contractSigners.insert(0, normalizedSigner);
+  await modifyApp();
+  return true;
+}
+
 Future<void> loadAppData() async {
   final targetFile = _findContrappFile();
   if (targetFile == null) {
@@ -122,6 +164,8 @@ Future<void> loadAppData() async {
     ensureContractorAddressSelection();
     contractDurations = loadContractDurations(data);
     ensureContractDurationSelection();
+    contractSigners = loadContractSigners(data);
+    ensureContractSignerSelection();
   } catch (e) {
     // Handle decoding error
     debugPrint('Error decoding JSON data: $e');
@@ -202,6 +246,7 @@ Future<void> modifyApp() async {
     'equipInformation': equipInformations,
     'contractorAddresses': contractorAddresses,
     'contractDurations': contractDurations,
+    'contractSigners': contractSigners,
   };
   final jsonData = jsonEncode(data);
   final targetFile = _findContrappFile() ?? File('default.contrapp');

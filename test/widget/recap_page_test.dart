@@ -10,6 +10,7 @@ import 'package:flutter_test/flutter_test.dart';
 void main() {
   setUp(() {
     app.contractDurations = [];
+    app.contractSigners = [];
     app.resetAppData();
     app.equipPicked.equipList = [];
     app.attachList = [];
@@ -79,6 +80,8 @@ void main() {
 
       expect(find.text('Durée du contrat'), findsOneWidget);
       expect(find.text('Choisir une durée'), findsOneWidget);
+      expect(find.text('Signataire'), findsOneWidget);
+      expect(find.text('Choisir un signataire'), findsOneWidget);
       expect(find.text('6.0'), findsOneWidget);
       expect(find.text('600'), findsOneWidget);
       expect(find.text('650'), findsOneWidget);

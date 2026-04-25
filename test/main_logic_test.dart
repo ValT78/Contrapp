@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 void main() {
   setUp(() {
     app.contractDurations = [];
+    app.contractSigners = [];
     app.resetAppData();
     app.oldContractPaths = {};
     app.equipPicked.equipList = [];
@@ -195,6 +196,34 @@ void main() {
 
         app.selectContractDuration('  2 ans\r\nrenouvelable  ');
         expect(app.variablesContrat['dureeContrat'], '2 ans renouvelable');
+      },
+    );
+
+    test(
+      'contract signer helpers keep an empty initial value and normalize the selected value',
+      () {
+        expect(app.loadContractSigners({}), isEmpty);
+        expect(
+          app.loadContractSigners({
+            'contractSigners': [
+              '  Jean   Dupont  ',
+              'Jean Dupont',
+              '',
+            ],
+          }),
+          ['Jean Dupont'],
+        );
+
+        app.ensureContractSignerSelection();
+        expect(app.variablesContrat['nomSignataire'], '');
+
+        app.contractSigners = ['Marie Martin'];
+        app.variablesContrat['nomSignataire'] = '';
+        app.ensureContractSignerSelection();
+        expect(app.variablesContrat['nomSignataire'], 'Marie Martin');
+
+        app.selectContractSigner('  Paul\r\nDurand  ');
+        expect(app.variablesContrat['nomSignataire'], 'Paul Durand');
       },
     );
   });
