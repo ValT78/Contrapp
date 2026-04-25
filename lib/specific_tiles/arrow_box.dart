@@ -90,7 +90,7 @@ Widget build(BuildContext context) {
                     child: Text(
                       widget.texte, 
                       style: TextStyle(color: const Color.fromRGBO(0, 0, 0, 1), 
-                        fontSize: 28 * widthFactor,
+                        fontSize: 25 * widthFactor,
                         fontWeight: FontWeight.bold
                       ),
                     ),

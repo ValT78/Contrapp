@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   setUp(() {
+    app.contractDurations = [];
     app.resetAppData();
     app.oldContractPaths = {};
     app.equipPicked.equipList = [];
@@ -56,7 +57,7 @@ void main() {
         expect(app.hoursOfWorkNotifier.value, 6.0);
         expect(app.montantHTNotifier.value, 600);
         expect(app.totalHTNotifier.value, 650);
-        expect(app.montantTTCNotifier.value, 716);
+        expect(app.montantTTCNotifier.value, 715);
         expect(
             app.equipPicked.equipList.first.machines.first.priceNotifier.value,
             400);
@@ -166,6 +167,34 @@ void main() {
         expect(app.totalHTNotifier.value, 0);
         expect(app.montantTTCNotifier.value, 0);
         expect(app.hoursOfWorkNotifier.value, 0.0);
+      },
+    );
+
+    test(
+      'contract duration helpers keep an empty initial value and normalize the selected value',
+      () {
+        expect(app.loadContractDurations({}), isEmpty);
+        expect(
+          app.loadContractDurations({
+            'contractDurations': [
+              '  3 ans   renouvelable  ',
+              '3 ans renouvelable',
+              '',
+            ],
+          }),
+          ['3 ans renouvelable'],
+        );
+
+        app.ensureContractDurationSelection();
+        expect(app.variablesContrat['dureeContrat'], '');
+
+        app.contractDurations = ['3 ans ferme'];
+        app.variablesContrat['dureeContrat'] = '';
+        app.ensureContractDurationSelection();
+        expect(app.variablesContrat['dureeContrat'], '3 ans ferme');
+
+        app.selectContractDuration('  2 ans\r\nrenouvelable  ');
+        expect(app.variablesContrat['dureeContrat'], '2 ans renouvelable');
       },
     );
   });

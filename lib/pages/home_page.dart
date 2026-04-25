@@ -180,6 +180,7 @@ class HomePage extends StatelessWidget {
 
       variablesContrat = data;
       ensureContractorAddressSelection();
+      ensureContractDurationSelection();
       ensureContractAnnexStructure();
       ensureContractComplementStructure();
       ensureImageListStructure();

@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:contrapp/main_helpers/contract_address_helpers.dart';
+import 'package:contrapp/main_helpers/contract_duration_helpers.dart';
 import 'package:contrapp/main_helpers/file_dialog_guard.dart';
 import 'package:contrapp/main_helpers/contract_state.dart';
 import 'package:contrapp/main_helpers/contract_totals.dart';
@@ -51,6 +52,48 @@ Future<bool> setDefaultContractorAddress(String address) async {
   return true;
 }
 
+Future<bool> addContractDuration(String duration) async {
+  final normalizedDuration = normalizeContractDuration(duration);
+  if (normalizedDuration.isEmpty) {
+    return false;
+  }
+
+  if (!contractDurations.contains(normalizedDuration)) {
+    contractDurations.add(normalizedDuration);
+  }
+  selectContractDuration(normalizedDuration);
+  await modifyApp();
+  return true;
+}
+
+Future<void> removeContractDuration(String duration) async {
+  final normalizedDuration = normalizeContractDuration(duration);
+  contractDurations.remove(normalizedDuration);
+
+  final currentDuration = normalizeContractDuration(
+    variablesContrat['dureeContrat']?.toString() ?? '',
+  );
+  if (currentDuration == normalizedDuration) {
+    variablesContrat['dureeContrat'] =
+        contractDurations.isNotEmpty ? contractDurations.first : '';
+  }
+
+  await modifyApp();
+}
+
+Future<bool> setDefaultContractDuration(String duration) async {
+  final normalizedDuration = normalizeContractDuration(duration);
+  if (normalizedDuration.isEmpty ||
+      !contractDurations.contains(normalizedDuration)) {
+    return false;
+  }
+
+  contractDurations.remove(normalizedDuration);
+  contractDurations.insert(0, normalizedDuration);
+  await modifyApp();
+  return true;
+}
+
 Future<void> loadAppData() async {
   final targetFile = _findContrappFile();
   if (targetFile == null) {
@@ -77,6 +120,8 @@ Future<void> loadAppData() async {
     equipInformations = List<String>.from(data['equipInformation'] ?? []);
     contractorAddresses = loadContractorAddresses(data);
     ensureContractorAddressSelection();
+    contractDurations = loadContractDurations(data);
+    ensureContractDurationSelection();
   } catch (e) {
     // Handle decoding error
     debugPrint('Error decoding JSON data: $e');
@@ -156,6 +201,7 @@ Future<void> modifyApp() async {
     'oldContractPaths': oldContractPaths,
     'equipInformation': equipInformations,
     'contractorAddresses': contractorAddresses,
+    'contractDurations': contractDurations,
   };
   final jsonData = jsonEncode(data);
   final targetFile = _findContrappFile() ?? File('default.contrapp');

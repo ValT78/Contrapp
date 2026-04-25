@@ -503,7 +503,7 @@ Toutes contestations pouvant survenir lors de l'interprétation ou de l'exécuti
 <u>Durée du contrat :</u>
 
 
--	1 an renouvelable par tacite reconduction
+-	{{ dureeContrat }}
 
 
 <u>Périodicité :</u>

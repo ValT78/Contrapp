@@ -8,6 +8,7 @@ import 'package:flutter/material.dart';
 import 'package:contrapp/custom_navbar.dart';
 import 'package:contrapp/common_tiles/bouncy_action_button.dart';
 import 'package:contrapp/create_pdf.dart';
+import 'package:contrapp/specific_tiles/contract_duration_picker.dart';
 
 class RecapPage extends StatelessWidget {
   const RecapPage({super.key});
@@ -195,6 +196,11 @@ class RecapPage extends StatelessWidget {
                   ],
                 ),
                 const Spacer(),
+                const SizedBox(
+                  width: 820,
+                  child: ContractDurationPicker(),
+                ),
+                const SizedBox(height: 24),
                 const Row(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: <Widget>[

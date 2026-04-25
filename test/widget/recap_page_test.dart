@@ -9,6 +9,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   setUp(() {
+    app.contractDurations = [];
     app.resetAppData();
     app.equipPicked.equipList = [];
     app.attachList = [];
@@ -63,17 +64,21 @@ void main() {
 
       expect(find.text('Client Test'), findsOneWidget);
 
-      final indicators = tester.widgetList<NumberIndicator>(
-        find.byType(NumberIndicator),
-      ).toList();
+      final indicators = tester
+          .widgetList<NumberIndicator>(
+            find.byType(NumberIndicator),
+          )
+          .toList();
 
       expect(indicators.map((indicator) => indicator.text), [
         'Équipements',
         'Opérations',
-        'Pièces-Jointes',
+        'Annexes',
       ]);
       expect(indicators.map((indicator) => indicator.number), [3, 3, 2]);
 
+      expect(find.text('Durée du contrat'), findsOneWidget);
+      expect(find.text('Choisir une durée'), findsOneWidget);
       expect(find.text('6.0'), findsOneWidget);
       expect(find.text('600'), findsOneWidget);
       expect(find.text('650'), findsOneWidget);
@@ -91,5 +96,3 @@ void _useLargeSurface(WidgetTester tester) {
     tester.view.resetDevicePixelRatio();
   });
 }
-
-

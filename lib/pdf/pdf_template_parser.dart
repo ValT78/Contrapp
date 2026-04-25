@@ -122,6 +122,9 @@ const Map<String, String> _variableAliases = {
   'tva': 'customTva',
   'montantttc': 'montantTTC',
   'date': 'date',
+  'dureecontrat': 'dureeContrat',
+  'dureeducontrat': 'dureeContrat',
+  'durationcontrat': 'dureeContrat',
 };
 
 const List<String> _supportedVariables = [
@@ -138,6 +141,7 @@ const List<String> _supportedVariables = [
   'customTva',
   'montantTTC',
   'date',
+  'dureeContrat',
   'equipment',
   'operation',
   'calendar',

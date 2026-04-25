@@ -294,6 +294,12 @@ String _initialContractorAddressSelection() {
   return contractorAddresses.isNotEmpty ? contractorAddresses.first : '';
 }
 
+List<String> contractDurations = <String>[];
+
+String _initialContractDurationSelection() {
+  return contractDurations.isNotEmpty ? contractDurations.first : '';
+}
+
 // Pour ouvrir le bouton s'il y en a
 bool hasCustomTva = false;
 
@@ -309,6 +315,7 @@ Map<String, dynamic> resetVariablesContrat() {
     'capital': '',
     'date': DateFormat('dd/MM/yyyy').format(DateTime.now()),
     'versionContrat': 1,
+    'dureeContrat': _initialContractDurationSelection(),
     'imageList': <String>[],
     'contractAnnex': ContractAnnex(),
     'contractComplement': ContractComplement(),
