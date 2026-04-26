@@ -1,9 +1,29 @@
-Tous les assets utilisés pour l'application se trouvent dans le dossier :
+Le template de contrat "template.md" se trouve à la racine de l'application,
+à côté de l'exécutable. C'est ce fichier qui est utilisé pour générer les PDF.
+
+Placez aussi à la racine de l'application le fichier des CGV. Son nom doit
+contenir "cgv", avec ou sans majuscule, par exemple "CGV Picquette.pdf".
+
+Les images utilisées par le PDF restent dans le dossier :
 data/flutter_assets/assets
 
 Cela inclut :
 - Les images utilisées dans le contrat. Vous pouvez en supprimer, et en placer une autre avec le même nom à la place. Les futurs contrats utiliseront les nouvelles images.
-- Le template de contrat "template.md".
+
+
+RANGEMENT DES CONTRATS
+
+Les sauvegardes et les PDF sont rangés dans le dossier "Contrat".
+L'application crée un sous-dossier par client.
+
+Quand vous sauvegardez, le fichier .cntrt est placé dans :
+Contrat / Nom du client /
+
+Quand vous générez un PDF, l'application crée un dossier exportable dans :
+Contrat / Nom du client / Nom du contrat /
+
+Ce dossier contient le PDF généré et une copie du fichier CGV. Vous pouvez
+zipper ce dossier pour l'envoyer par mail.
 
 
 PRINCIPE GENERAL

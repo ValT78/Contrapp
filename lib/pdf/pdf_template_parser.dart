@@ -161,7 +161,10 @@ const List<String> _supportedVariables = [
 ];
 
 Future<List<List<_TemplateLine>>> _loadMarkdownTemplatePages() async {
-  final markdownData = await rootBundle.loadString('assets/template.md');
+  final templateFile = File('template.md');
+  final markdownData = await templateFile.exists()
+      ? await templateFile.readAsString()
+      : await rootBundle.loadString('assets/template.md');
   return _parseTemplate(markdownData);
 }
 

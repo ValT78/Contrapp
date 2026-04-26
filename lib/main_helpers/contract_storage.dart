@@ -4,11 +4,9 @@ import 'dart:io';
 import 'package:contrapp/main_helpers/contract_address_helpers.dart';
 import 'package:contrapp/main_helpers/contract_duration_helpers.dart';
 import 'package:contrapp/main_helpers/contract_signer_helpers.dart';
-import 'package:contrapp/main_helpers/file_dialog_guard.dart';
 import 'package:contrapp/main_helpers/contract_state.dart';
 import 'package:contrapp/main_helpers/contract_totals.dart';
 import 'package:contrapp/object/equipment.dart';
-import 'package:file_picker/file_picker.dart';
 import 'package:flutter/foundation.dart';
 
 Future<bool> addContractorAddress(String address) async {
@@ -178,27 +176,14 @@ Future<bool> saveContract() async {
 
   final jsonData = jsonEncode(variablesContrat);
   final fileName = generateNomFichier();
-
-  String? filePath = await runWithFileDialogLock(
-    () => FilePicker.platform.saveFile(
-      dialogTitle: 'Sauvegarder le contrat',
-      type: FileType.custom,
-      allowedExtensions: ['cntrt'],
-      fileName: '$fileName.cntrt',
-    ),
-  );
-
-  if (filePath == null) {
-    return false;
+  final file = contractSaveFile();
+  final parent = file.parent;
+  if (!await parent.exists()) {
+    await parent.create(recursive: true);
   }
 
-  if (!filePath.endsWith('.cntrt')) {
-    filePath += '.cntrt';
-  }
-
-  final file = File(filePath);
   await file.writeAsString(jsonData);
-  addContractToHistoric(fileName, filePath);
+  addContractToHistoric(fileName, file.path);
   await modifyApp();
   return true;
 }
@@ -236,6 +221,72 @@ String generateNumeroContrat() {
 
 String generateNomFichier() {
   return '${variablesContrat['entreprise']}-${generateNumeroContrat()}';
+}
+
+String sanitizePathSegment(String value, {String fallback = 'Contrat'}) {
+  final sanitized = value
+      .replaceAll(RegExp(r'[<>:"/\\|?*\x00-\x1F]'), ' ')
+      .replaceAll(RegExp(r'\s+'), ' ')
+      .trim()
+      .replaceAll(RegExp(r'[. ]+$'), '');
+
+  if (sanitized.isEmpty) {
+    return fallback;
+  }
+
+  return sanitized;
+}
+
+Directory contractRootDirectory() {
+  return Directory('Contrat').absolute;
+}
+
+Directory contractClientDirectory() {
+  final clientName = sanitizePathSegment(
+    variablesContrat['entreprise']?.toString() ?? '',
+    fallback: 'Client',
+  );
+  return Directory(
+      '${contractRootDirectory().path}${Platform.pathSeparator}$clientName');
+}
+
+String contractFileBaseName() {
+  return sanitizePathSegment(generateNomFichier());
+}
+
+File contractSaveFile() {
+  return File(
+    '${contractClientDirectory().path}${Platform.pathSeparator}${contractFileBaseName()}.cntrt',
+  );
+}
+
+Directory pdfOutputDirectory() {
+  return Directory(
+    '${contractClientDirectory().path}${Platform.pathSeparator}${contractFileBaseName()}',
+  );
+}
+
+File pdfOutputFile() {
+  return File(
+    '${pdfOutputDirectory().path}${Platform.pathSeparator}${contractFileBaseName()}.pdf',
+  );
+}
+
+File? findRootCgvFile() {
+  final rootFiles = Directory.current
+      .listSync(recursive: false)
+      .whereType<File>()
+      .toList()
+    ..sort((a, b) => a.path.compareTo(b.path));
+
+  for (final file in rootFiles) {
+    final name = file.uri.pathSegments.last.toLowerCase();
+    if (name.contains('cgv')) {
+      return file;
+    }
+  }
+
+  return null;
 }
 
 // Enregistre les modifications qui ont été effectuées dans la page des équipements de manière définitive dans un .contrapp

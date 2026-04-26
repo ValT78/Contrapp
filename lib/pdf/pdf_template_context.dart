@@ -220,12 +220,19 @@ String _insertInformation(String text, int lineNumber) {
 }
 
 Future<void> _savePdfDocument(pw.Document pdf) async {
-  // Enregistrement du PDF dans le dossier "Contrat" de l'appareil
-  final directory = Directory('Contrat');
-  if (!await directory.exists()) {
-    await directory.create();
+  final cgvFile = findRootCgvFile();
+  if (cgvFile == null) {
+    throw const _TemplateException(
+      'Génération PDF : aucun fichier contenant "cgv" dans son nom n\'a été trouvé à la racine de l\'application.',
+    );
   }
 
-  await File('Contrat/${generateNomFichier()}.pdf')
-      .writeAsBytes(await pdf.save());
+  final directory = pdfOutputDirectory();
+  if (!await directory.exists()) {
+    await directory.create(recursive: true);
+  }
+
+  await pdfOutputFile().writeAsBytes(await pdf.save());
+  final cgvFileName = cgvFile.uri.pathSegments.last;
+  await cgvFile.copy('${directory.path}${Platform.pathSeparator}$cgvFileName');
 }

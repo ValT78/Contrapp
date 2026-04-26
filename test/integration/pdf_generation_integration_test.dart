@@ -1,4 +1,3 @@
-import 'dart:async';
 import 'dart:io';
 
 import 'package:contrapp/create_pdf.dart';
@@ -27,6 +26,14 @@ void main() {
 
       try {
         Directory.current = tempDir;
+        await File(
+          '${originalCurrentDirectory.path}${Platform.pathSeparator}assets'
+          '${Platform.pathSeparator}template.md',
+        ).copy('${tempDir.path}${Platform.pathSeparator}template.md');
+        final rootCgv = File(
+          '${tempDir.path}${Platform.pathSeparator}Mes CGV.txt',
+        );
+        await rootCgv.writeAsString('Conditions generales de vente');
 
         app.variablesContrat['entreprise'] = 'Client PDF';
         app.variablesContrat['adresse1'] = '5 avenue du Test';
@@ -79,12 +86,19 @@ void main() {
         app.recomputeContractTotalsFromMachines();
 
         final expectedPdf = File(
-          '${tempDir.path}${Platform.pathSeparator}Contrat${Platform.pathSeparator}${app.generateNomFichier()}.pdf',
+          '${tempDir.path}${Platform.pathSeparator}Contrat'
+          '${Platform.pathSeparator}Client PDF'
+          '${Platform.pathSeparator}${app.generateNomFichier()}'
+          '${Platform.pathSeparator}${app.generateNomFichier()}.pdf',
+        );
+        final expectedCgv = File(
+          '${expectedPdf.parent.path}${Platform.pathSeparator}${rootCgv.uri.pathSegments.last}',
         );
 
-        await _runPdfCreationAndWait(expectedPdf);
+        await createPdfFromMarkdown();
 
         expect(await expectedPdf.exists(), isTrue);
+        expect(await expectedCgv.exists(), isTrue);
 
         final pdfBytes = await expectedPdf.readAsBytes();
         expect(pdfBytes, isNotEmpty);
@@ -96,37 +110,6 @@ void main() {
       }
     },
   );
-}
-
-Future<void> _runPdfCreationAndWait(File expectedPdf) async {
-  final errorCompleter = Completer<Object>();
-
-  runZonedGuarded(
-    createPdfFromMarkdown,
-    (error, _) {
-      if (!errorCompleter.isCompleted) {
-        errorCompleter.complete(error);
-      }
-    },
-  );
-
-  final creationFuture = _waitForFile(expectedPdf);
-  final errorFuture = errorCompleter.future.then<void>((error) => throw error);
-
-  await Future.any([creationFuture, errorFuture]);
-}
-
-Future<void> _waitForFile(File file) async {
-  final deadline = DateTime.now().add(const Duration(seconds: 30));
-
-  while (DateTime.now().isBefore(deadline)) {
-    if (await file.exists() && await file.length() > 0) {
-      return;
-    }
-    await Future<void>.delayed(const Duration(milliseconds: 100));
-  }
-
-  throw TimeoutException('Timed out while waiting for PDF generation.');
 }
 
 Future<Directory> _createTempWorkspace(String name) async {

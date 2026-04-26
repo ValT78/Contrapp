@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:contrapp/main.dart' as app;
 import 'package:contrapp/object/equipment.dart';
 import 'package:contrapp/object/machine.dart';
@@ -140,6 +142,36 @@ void main() {
     );
 
     test(
+      'saveContract writes the cntrt file in the client contract directory',
+      () async {
+        final tempDir = await _createTempWorkspace('contract_save');
+        final originalCurrentDirectory = Directory.current;
+
+        try {
+          Directory.current = tempDir;
+          app.variablesContrat['date'] = '05/09/2026';
+          app.variablesContrat['versionContrat'] = 7;
+          app.variablesContrat['entreprise'] = 'Client Test / Lyon';
+
+          final saved = await app.saveContract();
+
+          final expectedFile = File(
+            '${tempDir.path}${Platform.pathSeparator}Contrat'
+            '${Platform.pathSeparator}Client Test Lyon'
+            '${Platform.pathSeparator}Client Test Lyon-260905007.cntrt',
+          );
+
+          expect(saved, isTrue);
+          expect(await expectedFile.exists(), isTrue);
+          expect(app.oldContractPaths.values.single['path'], expectedFile.path);
+        } finally {
+          Directory.current = originalCurrentDirectory;
+          await _deleteIfExists(tempDir);
+        }
+      },
+    );
+
+    test(
       'resetAppData clears mutable contract state and resets totals',
       () {
         app.variablesContrat['entreprise'] = 'A effacer';
@@ -227,4 +259,22 @@ void main() {
       },
     );
   });
+}
+
+Future<Directory> _createTempWorkspace(String name) async {
+  final baseDir = Directory(
+    'build${Platform.pathSeparator}test_unit',
+  ).absolute;
+  await baseDir.create(recursive: true);
+  final tempDir = Directory(
+    '${baseDir.path}${Platform.pathSeparator}${name}_${DateTime.now().microsecondsSinceEpoch}',
+  );
+  await tempDir.create(recursive: true);
+  return tempDir;
+}
+
+Future<void> _deleteIfExists(Directory directory) async {
+  if (await directory.exists()) {
+    await directory.delete(recursive: true);
+  }
 }

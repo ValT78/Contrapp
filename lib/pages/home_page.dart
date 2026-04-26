@@ -144,10 +144,15 @@ class HomePage extends StatelessWidget {
     FilePickerResult? contract;
     String? contractJsonData;
     if (contractPath == null) {
+      final defaultDirectory = contractRootDirectory();
+      if (!await defaultDirectory.exists()) {
+        await defaultDirectory.create(recursive: true);
+      }
       contract = await runWithFileDialogLock(
         () => FilePicker.platform.pickFiles(
           type: FileType.custom,
           allowedExtensions: ['cntrt'],
+          initialDirectory: defaultDirectory.absolute.path,
         ),
       );
       if (contract != null && contract.files.single.path != null) {
