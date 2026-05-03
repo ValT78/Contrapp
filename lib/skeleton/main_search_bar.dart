@@ -322,7 +322,7 @@ class MainSearchBarState extends State<MainSearchBar> {
               child: Dialog(
                 child: Container(
                   width: screenWidth * 2 / 3,
-                  height: MediaQuery.of(context2).size.height / 2,
+                  height: MediaQuery.of(context2).size.height * 2 / 3,
                   padding: const EdgeInsets.all(16.0),
                   child: Column(
                     children: [
@@ -464,7 +464,7 @@ class MainSearchBarState extends State<MainSearchBar> {
               child: Dialog(
                 child: Container(
                   width: screenWidth * 2 / 3,
-                  height: MediaQuery.of(context2).size.height / 2,
+                  height: MediaQuery.of(context2).size.height * 2 / 3,
                   padding: const EdgeInsets.all(16.0),
                   child: Column(
                     children: [

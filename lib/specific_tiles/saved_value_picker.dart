@@ -423,7 +423,7 @@ class _SavedValuePickerState extends State<SavedValuePicker> {
               child: Dialog(
                 child: Container(
                   width: screenWidth * 2 / 3,
-                  height: MediaQuery.of(dialogContext).size.height / 2,
+                  height: MediaQuery.of(dialogContext).size.height * 2 / 3,
                   padding: const EdgeInsets.all(16.0),
                   child: Column(
                     children: [
@@ -601,7 +601,7 @@ class _SavedValuePickerState extends State<SavedValuePicker> {
           child: Dialog(
             child: Container(
               width: screenWidth * 2 / 3,
-              height: MediaQuery.of(dialogContext).size.height / 2,
+              height: MediaQuery.of(dialogContext).size.height * 2 / 3,
               padding: const EdgeInsets.all(16.0),
               child: Column(
                 children: [

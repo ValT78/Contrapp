@@ -62,7 +62,7 @@ class CommonFormState extends State<CommonForm> {
         child: Column(
           children: <Widget>[
             const SuperTitle(
-                title: 'Informations sur l\'entreprise', color: Colors.purple),
+                title: 'Informations sur le client', color: Colors.purple),
             const SizedBox(height: 20),
             CustomFormField(
               color: Colors.purple,
@@ -219,18 +219,18 @@ class CommonFormState extends State<CommonForm> {
       addDialogTitle: 'Ajouter une adresse',
       inputLabel: 'Nouvelle adresse',
       inputHint: 'Route de Sainte-Cecile | 84830 SERIGNAN',
-      emptyInputError: 'L\'adresse ne peut pas etre vide.',
-      duplicateInputError: 'Cette adresse existe deja dans le .contrapp.',
-      addEmptySnackText: 'Adresse vide : aucun ajout effectue',
+      emptyInputError: 'L\'adresse ne peut pas être vide.',
+      duplicateInputError: 'Cette adresse existe déjà dans le .contrapp.',
+      addEmptySnackText: 'Adresse vide : aucun ajout effectué',
       setFavoriteErrorText:
-          'Impossible de definir cette adresse comme valeur par defaut',
+          'Impossible de définir cette adresse comme valeur par défaut',
       removeTitle: 'Suppression',
       removeQuestion: 'Supprimer cette adresse ?',
       removeWarning:
-          'Cette suppression est destructive et definitive. Elle sera retiree du .contrapp pour les prochaines sessions.',
+          'Cette suppression est destructive et définitive. Elle sera retirée du .contrapp pour les prochaines sessions.',
       infoText:
           'Utilisez "$contractorAddressLineDelimiter" pour forcer un saut de ligne dans l\'en-tête du contrat.',
-      removedValueDisplay: formatContractorAddressForContract,
+      removedValueDisplay: formatContractorAddressInline,
       menuWidth: 520,
       entryHeight: 82,
       inputTextSize: 42,

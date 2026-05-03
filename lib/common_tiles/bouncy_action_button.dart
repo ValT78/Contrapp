@@ -165,7 +165,7 @@ class TravelButtonState extends State<TravelButton> {
                       }
                       if (actionSucceeded && widget.showSnackBar) {
                         ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(content: Text('Contrat chargé avec succès')),
+                          const SnackBar(content: Text('Contrat généré avec succès')),
                         );
                       }
                     } catch (e) {
