@@ -8,6 +8,7 @@ import 'package:flutter/material.dart';
 import 'package:contrapp/custom_navbar.dart';
 import 'package:contrapp/common_tiles/bouncy_action_button.dart';
 import 'package:contrapp/create_pdf.dart';
+import 'package:contrapp/pdf/pdf_template_error_dialog.dart';
 import 'package:contrapp/specific_tiles/saved_value_picker.dart';
 
 class RecapPage extends StatelessWidget {
@@ -236,6 +237,10 @@ class RecapPage extends StatelessWidget {
                       textSize: 30,
                       scaleWidthFactor: 2,
                       showSnackBar: true,
+                      snackBarMessage: 'PDF généré avec succès',
+                      errorSnackBarMessage:
+                          'Le PDF n’a pas pu être généré. Le détail est affiché.',
+                      onActionError: showPdfTemplateErrorDialog,
                     ),
                   ],
                 ),

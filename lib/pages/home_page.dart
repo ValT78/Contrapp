@@ -67,6 +67,9 @@ class HomePage extends StatelessWidget {
                       textSize: 50,
                       scaleWidthFactor: 2,
                       showSnackBar: true,
+                      snackBarMessage: 'Contrat chargé avec succès',
+                      errorSnackBarMessage:
+                          'Le contrat n’a pas pu être chargé.',
                       busyListenable: fileDialogOpenNotifier,
                       busyLabel: 'Ouverture...',
                     ),
