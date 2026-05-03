@@ -15,15 +15,6 @@ enum _TemplateCommandType {
   pageBreak,
 }
 
-class _TemplateException implements Exception {
-  const _TemplateException(this.message);
-
-  final String message;
-
-  @override
-  String toString() => message;
-}
-
 class _TemplateLine {
   const _TemplateLine({
     required this.number,
@@ -39,11 +30,13 @@ class _TemplateCommand {
     required this.type,
     required this.arguments,
     required this.lineNumber,
+    required this.sourceLine,
   });
 
   final _TemplateCommandType type;
   final List<String> arguments;
   final int lineNumber;
+  final String sourceLine;
 }
 
 const Map<String, _TemplateCommandType> _commandAliases = {
@@ -211,6 +204,7 @@ void _validateTemplateLine(_TemplateLine line) {
   final templateCommand = _parseTemplateCommand(
     trimmed,
     line.number,
+    lineText: line.text,
   ); // Renvoie la commande et ses arguments correctement parsés
   if (templateCommand != null) {
     return;
@@ -223,8 +217,14 @@ void _validateClosingBranckets(_TemplateLine line) {
   final mustacheOpenCount = RegExp(r'\{\{').allMatches(line.text).length;
   final mustacheCloseCount = RegExp(r'\}\}').allMatches(line.text).length;
   if (mustacheOpenCount != mustacheCloseCount) {
-    throw _TemplateException(
+    throw PdfTemplateException(
       'Template PDF : ligne ${line.number} - les accolades "{{ ... }}" ne sont pas fermées correctement.',
+      lineNumber: line.number,
+      lineText: line.text,
+      suggestions: const <String>[
+        'Chaque ouverture "{{" doit avoir une fermeture "}}".',
+        'Exemple correct : {{ entreprise }}',
+      ],
     );
   }
 }
@@ -238,16 +238,26 @@ void _validateInlineVariables(_TemplateLine line) {
     }
 
     if (_resolveCommandType(rawToken) != null) {
-      throw _TemplateException(
+      throw PdfTemplateException(
         'Template PDF : ligne ${line.number} - la commande "{{ ${rawToken.trim()} }}" doit être seule sur sa ligne.',
+        lineNumber: line.number,
+        lineText: line.text,
+        suggestions: <String>[
+          'Placez cette commande sur une ligne séparée, sans autre texte avant ou après.',
+          'Gardez une ligne vide avant ou après si cela rend le modèle plus lisible.',
+        ],
       );
     }
 
-    throw _unknownVariableException(rawToken, line.number);
+    throw _unknownVariableException(rawToken, line.number, line.text);
   }
 }
 
-_TemplateCommand? _parseTemplateCommand(String trimmedLine, int lineNumber) {
+_TemplateCommand? _parseTemplateCommand(
+  String trimmedLine,
+  int lineNumber, {
+  String? lineText,
+}) {
   final match = RegExp(r'^\{\{\s*(.*?)\s*\}\}$').firstMatch(trimmedLine);
   if (match == null) {
     return null; // Aucune commande à cette ligne
@@ -255,8 +265,14 @@ _TemplateCommand? _parseTemplateCommand(String trimmedLine, int lineNumber) {
 
   final commandContent = match.group(1)!.trim();
   if (commandContent.isEmpty) {
-    throw _TemplateException(
+    throw PdfTemplateException(
       'Template PDF : ligne $lineNumber - accolade vide. Utilisez par exemple {{ entreprise }} ou {{ equipements }}.',
+      lineNumber: lineNumber,
+      lineText: lineText ?? trimmedLine,
+      suggestions: const <String>[
+        'Ajoutez le nom d\'une variable ou d\'une commande entre les accolades.',
+        'Exemples corrects : {{ entreprise }} ou {{ equipements }}',
+      ],
     );
   }
 
@@ -267,18 +283,25 @@ _TemplateCommand? _parseTemplateCommand(String trimmedLine, int lineNumber) {
 
   if (commandType == null) {
     if (parts.length > 1) {
-      throw _unknownCommandException(parts.first, lineNumber);
+      throw _unknownCommandException(
+          parts.first, lineNumber, lineText ?? trimmedLine);
     }
     return null;
   }
 
-  return _buildCommand(commandType, parts.skip(1).toList(), lineNumber);
+  return _buildCommand(
+    commandType,
+    parts.skip(1).toList(),
+    lineNumber,
+    lineText ?? trimmedLine,
+  );
 }
 
 _TemplateCommand _buildCommand(
   _TemplateCommandType type,
   List<String> arguments,
   int lineNumber,
+  String lineText,
 ) {
   switch (type) {
     case _TemplateCommandType.equipment:
@@ -290,82 +313,141 @@ _TemplateCommand _buildCommand(
     case _TemplateCommandType.separator:
     case _TemplateCommandType.pageBreak:
       if (arguments.any((argument) => argument.isNotEmpty)) {
-        throw _TemplateException(
+        throw PdfTemplateException(
           'Template PDF : ligne $lineNumber - cette commande ne doit pas avoir de paramètre.',
+          lineNumber: lineNumber,
+          lineText: lineText,
+          suggestions: const <String>[
+            'Supprimez le texte placé après le caractère "|".',
+            'Exemples corrects : {{ equipements }}, {{ operations }}, {{ calendrier }}',
+          ],
         );
       }
       return _TemplateCommand(
         type: type,
         arguments: const [],
         lineNumber: lineNumber,
+        sourceLine: lineText,
       );
     case _TemplateCommandType.astreinteText:
       if (arguments.length < 2 ||
           arguments[0].isEmpty ||
           arguments[1].isEmpty) {
-        throw _TemplateException(
+        throw PdfTemplateException(
           'Template PDF : ligne $lineNumber - la commande astreinte_texte attend 2 textes : {{ astreinte_texte | texte si oui | texte si non }}.',
+          lineNumber: lineNumber,
+          lineText: lineText,
+          suggestions: const <String>[
+            'Gardez deux textes séparés par le caractère "|".',
+            'Le premier texte est affiché si l\'astreinte est choisie, le second sinon.',
+          ],
         );
       }
-      _validateTextArguments(arguments.take(2).toList(), lineNumber);
+      _validateTextArguments(arguments.take(2).toList(), lineNumber, lineText);
       return _TemplateCommand(
         type: type,
         arguments: arguments.take(2).toList(),
         lineNumber: lineNumber,
+        sourceLine: lineText,
       );
     case _TemplateCommandType.astreintePrice:
       if (arguments.isEmpty || arguments.first.isEmpty) {
-        throw _TemplateException(
+        throw PdfTemplateException(
           'Template PDF : ligne $lineNumber - la commande astreinte_prix attend 1 libellé : {{ astreinte_prix | Supplément astreinte }}.',
+          lineNumber: lineNumber,
+          lineText: lineText,
+          suggestions: const <String>[
+            'Ajoutez le libellé qui doit apparaître avant le prix.',
+            'Exemple correct : {{ astreinte_prix | Supplément astreinte }}',
+          ],
         );
       }
-      _validateTextArguments([arguments.first], lineNumber);
+      _validateTextArguments([arguments.first], lineNumber, lineText);
       return _TemplateCommand(
         type: type,
         arguments: [arguments.first],
         lineNumber: lineNumber,
+        sourceLine: lineText,
       );
     case _TemplateCommandType.twoColumns:
       if (arguments.length < 2 ||
           arguments[0].isEmpty ||
           arguments[1].isEmpty) {
-        throw _TemplateException(
+        throw PdfTemplateException(
           'Template PDF : ligne $lineNumber - la commande ligne attend 2 textes : {{ ligne | texte de gauche | texte de droite }}.',
+          lineNumber: lineNumber,
+          lineText: lineText,
+          suggestions: const <String>[
+            'Renseignez le texte de gauche et le texte de droite.',
+            'Exemple correct : {{ ligne | Date : .......... | Date : {{ date }} }}',
+          ],
         );
       }
-      _validateTextArguments(arguments, lineNumber);
+      _validateTextArguments(arguments, lineNumber, lineText);
       return _TemplateCommand(
         type: type,
         arguments: arguments,
         lineNumber: lineNumber,
+        sourceLine: lineText,
       );
     case _TemplateCommandType.boxes:
       if (arguments.length < 2 ||
           arguments.any((argument) => argument.isEmpty)) {
-        throw _TemplateException(
+        throw PdfTemplateException(
           'Template PDF : ligne $lineNumber - la commande cadres attend au moins 2 textes : {{ cadres | gauche | droite }}.',
+          lineNumber: lineNumber,
+          lineText: lineText,
+          suggestions: const <String>[
+            'Ajoutez au moins deux textes, séparés par le caractère "|".',
+            'Chaque texte vide entre deux séparateurs doit être complété ou supprimé.',
+          ],
         );
       }
-      _validateTextArguments(arguments, lineNumber);
+      _validateTextArguments(arguments, lineNumber, lineText);
       return _TemplateCommand(
         type: type,
         arguments: arguments,
         lineNumber: lineNumber,
+        sourceLine: lineText,
       );
   }
 }
 
-void _validateTextArguments(List<String> arguments, int lineNumber) {
+void _validateTextArguments(
+  List<String> arguments,
+  int lineNumber,
+  String lineText,
+) {
   for (final argument in arguments) {
-    final line = _TemplateLine(number: lineNumber, text: argument);
+    final line = _TemplateLine(number: lineNumber, text: lineText);
     _validateClosingBranckets(line);
-    _validateInlineVariables(line);
+    for (final match
+        in RegExp(r'\{\{\s*([^{}]+?)\s*\}\}').allMatches(argument)) {
+      final rawToken = match.group(1)!;
+      if (_resolveVariableKey(rawToken) != null) {
+        continue;
+      }
+
+      if (_resolveCommandType(rawToken) != null) {
+        throw PdfTemplateException(
+          'Template PDF : ligne $lineNumber - la commande "{{ ${rawToken.trim()} }}" doit être seule sur sa ligne.',
+          lineNumber: lineNumber,
+          lineText: lineText,
+          suggestions: <String>[
+            'Dans un paramètre de commande, utilisez uniquement du texte ou des variables simples.',
+            'Placez les commandes comme {{ equipements }} ou {{ calendrier }} seules sur leur propre ligne.',
+          ],
+        );
+      }
+
+      throw _unknownVariableException(rawToken, lineNumber, lineText);
+    }
   }
 }
 
 bool _isPageBreakLine(String line, int lineNumber) {
   final trimmed = line.trim();
-  final command = _parseTemplateCommand(trimmed, lineNumber);
+  final command = _parseTemplateCommand(trimmed, lineNumber, lineText: line);
   return command?.type == _TemplateCommandType.pageBreak;
 }
 
@@ -383,17 +465,35 @@ String? _resolveVariableKey(String rawToken) {
   return _variableAliases[normalizedToken];
 }
 
-_TemplateException _unknownVariableException(String rawToken, int lineNumber) {
-  return _TemplateException(
+PdfTemplateException _unknownVariableException(
+  String rawToken,
+  int lineNumber,
+  String lineText,
+) {
+  return PdfTemplateException(
     'Template PDF : ligne $lineNumber - variable "${rawToken.trim()}" inconnue. Variables disponibles : ${_supportedVariables.join(', ')}.',
+    lineNumber: lineNumber,
+    lineText: lineText,
+    suggestions: const <String>[
+      'Vérifiez l\'orthographe de la variable entre les accolades.',
+      'Variables fréquentes : {{ entreprise }}, {{ adresse1 }}, {{ numeroContrat }}, {{ date }}, {{ montantHT }}',
+      'Les accents, espaces, tirets et underscores sont tolérés pour les noms connus, mais le nom doit correspondre à une variable disponible.',
+    ],
   );
 }
 
-_TemplateException _unknownCommandException(
+PdfTemplateException _unknownCommandException(
   String rawToken,
   int lineNumber,
+  String lineText,
 ) {
-  return _TemplateException(
+  return PdfTemplateException(
     'Template PDF : ligne $lineNumber - commande "${rawToken.trim()}" inconnue. Exemple : {{ equipements }}.',
+    lineNumber: lineNumber,
+    lineText: lineText,
+    suggestions: const <String>[
+      'Vérifiez l\'orthographe de la commande avant le premier caractère "|".',
+      'Commandes fréquentes : {{ equipements }}, {{ operations }}, {{ calendrier }}, {{ annexe_texte }}, {{ pieces_jointes }}',
+    ],
   );
 }

@@ -182,11 +182,15 @@ void _prepareContractDataForPdf() {
   recomputeContractPriceTotals();
 }
 
-String _insertInformation(String text, int lineNumber) {
+String _insertInformation(
+  String text,
+  int lineNumber, {
+  String? lineText,
+}) {
   String replaceVariable(Match match, String rawToken) {
     final key = _resolveVariableKey(rawToken);
     if (key == null) {
-      throw _unknownVariableException(rawToken, lineNumber);
+      throw _unknownVariableException(rawToken, lineNumber, lineText ?? text);
     }
 
     if (key == 'adressePrestataireInline') {
@@ -196,8 +200,14 @@ String _insertInformation(String text, int lineNumber) {
     }
 
     if (!variablesContrat.containsKey(key)) {
-      throw _TemplateException(
+      throw PdfTemplateException(
         'Template PDF : ligne $lineNumber - la variable "$key" n\'est pas disponible dans l\'application.',
+        lineNumber: lineNumber,
+        lineText: lineText ?? text,
+        suggestions: const <String>[
+          'La variable existe dans le modèle, mais l\'application n\'a pas de valeur disponible au moment de créer le PDF.',
+          'Essayez de compléter les informations du contrat, puis relancez la génération.',
+        ],
       );
     }
 
@@ -222,8 +232,12 @@ String _insertInformation(String text, int lineNumber) {
 Future<void> _savePdfDocument(pw.Document pdf) async {
   final cgvFile = findRootCgvFile();
   if (cgvFile == null) {
-    throw const _TemplateException(
+    throw const PdfTemplateException(
       'Génération PDF : aucun fichier contenant "cgv" dans son nom n\'a été trouvé à la racine de l\'application.',
+      suggestions: <String>[
+        'Ajoutez à la racine de l\'application le fichier des conditions générales avec "cgv" dans son nom.',
+        'Exemple de nom accepté : cgv.pdf',
+      ],
     );
   }
 

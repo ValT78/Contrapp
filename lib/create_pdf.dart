@@ -6,6 +6,7 @@ import 'package:contrapp/object/equipment.dart';
 import 'package:contrapp/pdf/calendar_object.dart';
 import 'package:contrapp/pdf/equipment_object.dart';
 import 'package:contrapp/pdf/operation_object.dart';
+import 'package:contrapp/pdf/pdf_template_exception.dart';
 import 'package:diacritic/diacritic.dart';
 import 'package:flutter/services.dart' show rootBundle;
 import 'package:markdown/markdown.dart' as md;
@@ -37,9 +38,15 @@ Future<void> createPdfFromMarkdown() async {
     );
 
     await _savePdfDocument(pdf);
-  } on _TemplateException {
+  } on PdfTemplateException {
     rethrow;
   } catch (e) {
-    throw _TemplateException('Erreur génération du PDF : $e');
+    throw PdfTemplateException(
+      'Erreur génération du PDF : $e',
+      suggestions: const <String>[
+        'Vérifiez que le modèle Markdown et les fichiers nécessaires au PDF sont bien présents.',
+        'Si le problème persiste, notez ce message avant de demander de l\'aide.',
+      ],
+    );
   }
 }

@@ -8,8 +8,12 @@ void _addTemplatePagesToPdf(
   _PdfTemplateAssets assets,
 ) {
   if (markdownPages.length <= 2) {
-    throw _TemplateException(
+    throw const PdfTemplateException(
       "Template PDF : trop peu d'éléments dans le template pour générer un PDF",
+      suggestions: <String>[
+        'Vérifiez que le modèle contient plusieurs parties séparées par {{ saut_de_page }}.',
+        'Le modèle doit contenir au minimum une première page, une ou plusieurs pages de contenu et une page de signature.',
+      ],
     );
   }
 
@@ -74,7 +78,11 @@ List<pw.Widget> _markdownToWidget(
       return [pw.SizedBox(height: 8)]; // Espacement pour les lignes vides
     }
 
-    final command = _parseTemplateCommand(trimmed, line.number);
+    final command = _parseTemplateCommand(
+      trimmed,
+      line.number,
+      lineText: line.text,
+    );
     if (command != null) {
       return _buildCommandWidgets(command, styles, assets);
     }
@@ -85,6 +93,7 @@ List<pw.Widget> _markdownToWidget(
         _formatMarkdown(
           mdElement,
           line.number,
+          line.text,
           styles,
           assets,
         ),
@@ -92,8 +101,10 @@ List<pw.Widget> _markdownToWidget(
     }
 
     return [
-      pw.Text(_insertInformation(line.text, line.number),
-          style: styles.classic),
+      pw.Text(
+        _insertInformation(line.text, line.number, lineText: line.text),
+        style: styles.classic,
+      ),
     ];
   }).toList();
 }
@@ -145,8 +156,16 @@ List<pw.Widget> _buildCommandWidgets(
       return widgets;
     case _TemplateCommandType.astreinteText:
       final astreinteTexte = variablesContrat['hasAstreinte']
-          ? _insertInformation(command.arguments[0], command.lineNumber)
-          : _insertInformation(command.arguments[1], command.lineNumber);
+          ? _insertInformation(
+              command.arguments[0],
+              command.lineNumber,
+              lineText: command.sourceLine,
+            )
+          : _insertInformation(
+              command.arguments[1],
+              command.lineNumber,
+              lineText: command.sourceLine,
+            );
       return [
         pw.Padding(
           padding: const pw.EdgeInsets.only(left: 20),
@@ -175,7 +194,11 @@ List<pw.Widget> _buildCommandWidgets(
           child: pw.Row(
             children: [
               pw.Text(
-                _insertInformation(command.arguments.first, command.lineNumber),
+                _insertInformation(
+                  command.arguments.first,
+                  command.lineNumber,
+                  lineText: command.sourceLine,
+                ),
                 style: styles.bold,
               ),
               pw.Spacer(),
@@ -219,7 +242,11 @@ List<pw.Widget> _buildCommandWidgets(
         _buildTwoColumns(
           command.arguments
               .map(
-                (argument) => _insertInformation(argument, command.lineNumber),
+                (argument) => _insertInformation(
+                  argument,
+                  command.lineNumber,
+                  lineText: command.sourceLine,
+                ),
               )
               .toList(),
           styles.bold,
@@ -230,7 +257,11 @@ List<pw.Widget> _buildCommandWidgets(
         _buildBoxes(
           command.arguments
               .map(
-                (argument) => _insertInformation(argument, command.lineNumber),
+                (argument) => _insertInformation(
+                  argument,
+                  command.lineNumber,
+                  lineText: command.sourceLine,
+                ),
               )
               .toList(),
         ),
@@ -250,10 +281,15 @@ List<pw.Widget> _buildCommandWidgets(
 pw.Widget _formatMarkdown(
   dynamic mdContent,
   int lineNumber,
+  String lineText,
   _PdfTemplateStyles styles,
   _PdfTemplateAssets assets,
 ) {
-  final mdText = _insertInformation(mdContent.textContent, lineNumber);
+  final mdText = _insertInformation(
+    mdContent.textContent,
+    lineNumber,
+    lineText: lineText,
+  );
 
   if (mdContent is md.Element) {
     final children = mdContent.children ?? const <md.Node>[];
