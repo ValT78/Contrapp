@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:contrapp/main.dart' as app;
@@ -121,23 +122,65 @@ void main() {
     );
 
     test(
-      'addContractToHistoric keeps only the 15 newest entries when a new contract is added',
+      'addContractToHistoric keeps only the 100 newest entries when a new contract is added',
       () {
         app.oldContractPaths = {
-          for (int i = 0; i < 15; i++)
+          for (int i = 0; i < app.maxRecentContractRecords; i++)
             'contrat_$i': {
               'path': 'C:/tmp/contrat_$i.cntrt',
               'date':
-                  '2026-01-${(i + 1).toString().padLeft(2, '0')}T00:00:00.000',
+                  DateTime(2026, 1, 1).add(Duration(days: i)).toIso8601String(),
             },
         };
 
         app.addContractToHistoric('contrat_recent', 'C:/tmp/recent.cntrt');
 
-        expect(app.oldContractPaths, hasLength(15));
+        expect(app.oldContractPaths, hasLength(app.maxRecentContractRecords));
         expect(app.oldContractPaths.containsKey('contrat_0'), isFalse);
         expect(app.oldContractPaths['contrat_recent']?['path'],
             'C:/tmp/recent.cntrt');
+      },
+    );
+
+    test(
+      'modifyApp writes a trimmed recent contract history to contrapp',
+      () async {
+        final tempDir = await _createTempWorkspace('trim_recent_contracts');
+        final originalCurrentDirectory = Directory.current;
+
+        try {
+          Directory.current = tempDir;
+          app.oldContractPaths = {
+            for (int i = 0; i < app.maxRecentContractRecords + 1; i++)
+              'contrat_$i': {
+                'path': 'C:/tmp/contrat_$i.cntrt',
+                'date': DateTime(2026, 1, 1)
+                    .add(Duration(days: i))
+                    .toIso8601String(),
+              },
+          };
+
+          await app.modifyApp();
+
+          final persistedAppFile = File(
+            '${tempDir.path}${Platform.pathSeparator}default.contrapp',
+          );
+          final persistedData =
+              jsonDecode(await persistedAppFile.readAsString())
+                  as Map<String, dynamic>;
+          final persistedRecentContracts =
+              persistedData['oldContractPaths'] as Map<String, dynamic>;
+
+          expect(
+            persistedRecentContracts,
+            hasLength(app.maxRecentContractRecords),
+          );
+          expect(persistedRecentContracts.containsKey('contrat_0'), isFalse);
+          expect(app.oldContractPaths.containsKey('contrat_0'), isFalse);
+        } finally {
+          Directory.current = originalCurrentDirectory;
+          await _deleteIfExists(tempDir);
+        }
       },
     );
 

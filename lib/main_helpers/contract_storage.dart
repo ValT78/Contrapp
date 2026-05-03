@@ -9,6 +9,8 @@ import 'package:contrapp/main_helpers/contract_totals.dart';
 import 'package:contrapp/object/equipment.dart';
 import 'package:flutter/foundation.dart';
 
+const int maxRecentContractRecords = 100;
+
 Future<bool> addContractorAddress(String address) async {
   final normalizedAddress = normalizeContractorAddress(address);
   if (normalizedAddress.isEmpty) {
@@ -198,18 +200,37 @@ void addContractToHistoric(String fileName, String filePath) {
     'date': currentDate,
   };
 
-  // Vérifier le nombre de fichiers et supprimer le plus ancien si nécessaire
-  if (oldContractPaths.length > 15) {
-    // Trouver le fichier le plus ancien
-    final oldestFile = oldContractPaths.entries
-        .reduce(
-          (a, b) => a.value['date']!.compareTo(b.value['date']!) < 0 ? a : b,
-        )
-        .key;
+  trimRecentContractHistoric();
+}
 
-    // Supprimer le fichier le plus ancien
-    oldContractPaths.remove(oldestFile);
+bool trimRecentContractHistoric() {
+  if (oldContractPaths.length <= maxRecentContractRecords) {
+    return false;
   }
+
+  final recentContractsByOldestDate = oldContractPaths.entries.toList()
+    ..sort((a, b) {
+      final aDate = a.value['date'];
+      final bDate = b.value['date'];
+      if (aDate == null && bDate == null) {
+        return 0;
+      }
+      if (aDate == null) {
+        return -1;
+      }
+      if (bDate == null) {
+        return 1;
+      }
+      return aDate.compareTo(bDate);
+    });
+
+  final recordsToRemove =
+      recentContractsByOldestDate.length - maxRecentContractRecords;
+  for (final entry in recentContractsByOldestDate.take(recordsToRemove)) {
+    oldContractPaths.remove(entry.key);
+  }
+
+  return true;
 }
 
 String generateNumeroContrat() {
