@@ -108,9 +108,24 @@ _PdfTemplateStyles _buildPdfTemplateStyles(_PdfTemplateAssets assets) {
 }
 
 _PdfTemplatePageThemes _buildPdfTemplatePageThemes(_PdfTemplateAssets assets) {
-  final footer = pw.Container(
-    alignment: pw.Alignment.bottomCenter,
-    child: pw.Image(assets.footerImage),
+  final pageFormat = PdfPageFormat.a4;
+  const footerSpacing = 12.0;
+  final footerHeight = assets.footerImage.height! /
+      (assets.footerImage.width as num) *
+      pageFormat.width;
+  final contentMargin = pw.EdgeInsets.only(
+    bottom: footerHeight + footerSpacing,
+    top: 20,
+    left: 20,
+    right: 20,
+  );
+
+  final footer = pw.SizedBox(
+    width: pageFormat.width,
+    child: pw.FittedBox(
+      fit: pw.BoxFit.scaleDown,
+      child: pw.Image(assets.footerImage),
+    ),
   );
 
   final header = pw.Container(
@@ -120,20 +135,25 @@ _PdfTemplatePageThemes _buildPdfTemplatePageThemes(_PdfTemplateAssets assets) {
 
   // Apparence d'une page classique (sans image dans l'en-tête)
   final mainPageTheme = pw.PageTheme(
-    pageFormat: PdfPageFormat.a4,
+    pageFormat: pageFormat,
+    margin: contentMargin,
     buildBackground: (context) {
       return pw.FullPage(
         ignoreMargins: true,
-        child: footer,
+        child: pw.Container(
+          alignment: pw.Alignment.bottomCenter,
+          child: footer,
+        ),
       );
     },
   );
 
   // Apparence de la première page (avec image dans l'en-tête)
   final firstPageTheme = pw.PageTheme(
-    pageFormat: PdfPageFormat.a4,
+    pageFormat: pageFormat,
+    margin: contentMargin,
     buildBackground: (context) {
-      final pageWidth = PdfPageFormat.a4.width;
+      final pageWidth = pageFormat.width;
       return pw.FullPage(
         ignoreMargins: true,
         child: pw.Stack(
@@ -150,13 +170,7 @@ _PdfTemplatePageThemes _buildPdfTemplatePageThemes(_PdfTemplateAssets assets) {
             ),
             pw.Positioned(
               bottom: 0,
-              child: pw.SizedBox(
-                width: pageWidth,
-                child: pw.FittedBox(
-                  fit: pw.BoxFit.scaleDown,
-                  child: footer,
-                ),
-              ),
+              child: footer,
             ),
           ],
         ),

@@ -16,7 +16,7 @@ String formatContractorAddressForContract(String value) {
       .split(contractorAddressLineDelimiter)
       .map((part) => part.trim())
       .where((part) => part.isNotEmpty)
-      .join('\n\n');
+      .join('\n');
 }
 
 String formatContractorAddressInline(String value) {
