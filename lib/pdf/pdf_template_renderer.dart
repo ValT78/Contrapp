@@ -1,5 +1,18 @@
 part of '../create_pdf.dart';
 
+// Paramètres de composition propres au renderer. Ils ne portent ni les règles
+// tarifaires, ni la syntaxe du template, qui ont chacune leur propriétaire.
+const int _attachmentsPerRow = 2;
+const int _contractOptionCount = 3;
+const List<int> _contractOptionIndexes = <int>[1, 2, 3];
+const double _attachmentImageWidth = 245;
+const double _attachmentImageHeight = 315;
+const double _offerTableFirstColumnWidth = 116;
+const double _complementOptionsFirstColumnWidth = 118;
+const double _twoColumnGap = 36;
+
+// Les pages sont validées par le parser en amont. Le renderer filtre ensuite
+// celles dont toutes les commandes conditionnelles ne produisent aucun contenu.
 void _addTemplatePagesToPdf(
   pw.Document pdf,
   List<List<_TemplateLine>> markdownPages,
@@ -17,54 +30,98 @@ void _addTemplatePagesToPdf(
     );
   }
 
-  // Première page : on prend les éléments de la première page du template
-  pdf.addPage(
-    pw.Page(
-      pageTheme: pageThemes.firstPageTheme,
-      build: (pw.Context context) {
-        return pw.Column(
-          mainAxisSize: pw.MainAxisSize.min,
-          children: _markdownToWidget(markdownPages.first, styles, assets),
-        );
-      },
-    ),
-  );
+  final visiblePages = markdownPages
+      .where(_templatePageHasVisibleContent)
+      .toList(growable: false);
 
-  // Pages suivantes : on prend les éléments des pages suivantes sauf la dernière
-  for (int i = 1; i < markdownPages.length - 1; i++) {
+  for (int i = 0; i < visiblePages.length; i++) {
     pdf.addPage(
       pw.MultiPage(
         maxPages: 200,
-        pageTheme: pageThemes.mainPageTheme,
+        pageTheme:
+            i == 0 ? pageThemes.firstPageTheme : pageThemes.mainPageTheme,
+        footer: (pw.Context context) => _buildPageFooter(
+          assets,
+          visible: true,
+        ),
         build: (pw.Context context) {
-          return _markdownToWidget(markdownPages[i], styles, assets);
+          return _markdownToWidget(visiblePages[i], styles, assets);
         },
       ),
     );
   }
+}
 
-  // Dernière page : on ajoute la signature
-  pdf.addPage(
-    pw.Page(
-      pageTheme: pageThemes.mainPageTheme,
-      build: (pw.Context context) {
-        return pw.Stack(
-          children: [
-            pw.Column(
-              mainAxisSize: pw.MainAxisSize.min,
-              crossAxisAlignment: pw.CrossAxisAlignment.start,
-              children: _markdownToWidget(markdownPages.last, styles, assets),
-            ),
-            pw.Positioned(
-              bottom: 0,
-              right: 0,
-              child: pw.Image(assets.signatureImage, width: 300, height: 200),
-            ),
-          ],
-        );
-      },
+pw.Widget _buildPageFooter(
+  _PdfTemplateAssets assets, {
+  required bool visible,
+}) {
+  final footerWidth = PdfPageFormat.a4.width - 72;
+  final footerHeight = assets.footerImage.height! /
+      (assets.footerImage.width as num) *
+      footerWidth;
+
+  if (!visible) {
+    return pw.SizedBox(width: double.infinity, height: footerHeight);
+  }
+
+  return pw.Container(
+    width: double.infinity,
+    alignment: pw.Alignment.bottomCenter,
+    padding: const pw.EdgeInsets.only(bottom: 4),
+    child: pw.Image(
+      assets.footerImage,
+      width: footerWidth,
+      fit: pw.BoxFit.contain,
     ),
   );
+}
+
+bool _templatePageHasVisibleContent(List<_TemplateLine> lines) {
+  for (final line in lines) {
+    final trimmed = line.text.trim();
+    if (trimmed.isEmpty) continue;
+
+    final command = _parseTemplateCommand(
+      trimmed,
+      line.number,
+      lineText: line.text,
+    );
+    if (command == null) return true;
+
+    switch (command.type) {
+      case _TemplateCommandType.annexText:
+        if (contractAnnex.displayableSubtitles.isNotEmpty) return true;
+        break;
+      case _TemplateCommandType.imageList:
+        if (imageList.isNotEmpty) return true;
+        break;
+      case _TemplateCommandType.astreintePrice:
+        if (variablesContrat['hasAstreinte'] == true) return true;
+        break;
+      case _TemplateCommandType.calendar:
+        if (selectedCalendar.isNotEmpty) return true;
+        break;
+      case _TemplateCommandType.operation:
+      case _TemplateCommandType.equipment:
+        if ((variablesContrat['equipPicked'] as List<dynamic>).isNotEmpty) {
+          return true;
+        }
+        break;
+      case _TemplateCommandType.pageBreak:
+        break;
+      case _TemplateCommandType.cover:
+      case _TemplateCommandType.finalOffer:
+      case _TemplateCommandType.astreinteText:
+      case _TemplateCommandType.complementPricing:
+      case _TemplateCommandType.twoColumns:
+      case _TemplateCommandType.boxes:
+      case _TemplateCommandType.separator:
+        return true;
+    }
+  }
+
+  return false;
 }
 
 List<pw.Widget> _markdownToWidget(
@@ -72,10 +129,12 @@ List<pw.Widget> _markdownToWidget(
   _PdfTemplateStyles styles,
   _PdfTemplateAssets assets,
 ) {
+  // Les commandes sont reconnues avant Markdown pour préserver leur syntaxe et
+  // leur numéro de ligne dans les éventuels messages d'erreur.
   return markdownLines.expand<pw.Widget>((line) {
     final trimmed = line.text.trim();
     if (trimmed.isEmpty) {
-      return [pw.SizedBox(height: 8)]; // Espacement pour les lignes vides
+      return [pw.SizedBox(height: 4)]; // Espacement pour les lignes vides
     }
 
     final command = _parseTemplateCommand(
@@ -114,7 +173,13 @@ List<pw.Widget> _buildCommandWidgets(
   _PdfTemplateStyles styles,
   _PdfTemplateAssets assets,
 ) {
+  // Les commandes ont déjà été validées par le parser. Cette étape ne décide
+  // que du rendu et retourne un widget vide lorsque la donnée est absente.
   switch (command.type) {
+    case _TemplateCommandType.cover:
+      return [_buildContractCover(styles, assets)];
+    case _TemplateCommandType.finalOffer:
+      return [_buildFinalOfferPage(styles, assets)];
     case _TemplateCommandType.annexText:
       final widgets = _buildAnnexTextWidgets(styles, assets);
       return widgets.isEmpty ? [pw.Container()] : widgets;
@@ -124,27 +189,39 @@ List<pw.Widget> _buildCommandWidgets(
       }
 
       final widgets = <pw.Widget>[];
-      final text = imageList.length > 1 ? 'Pièces Jointes' : 'Pièce Jointe';
+      final text = imageList.length > 1 ? 'PIÈCES JOINTES' : 'PIÈCE JOINTE';
       widgets.add(_buildTitleBanner(text, styles, assets));
 
-      for (int i = 0; i < imageList.length; i += 2) {
+      for (int i = 0; i < imageList.length; i += _attachmentsPerRow) {
         widgets.add(
           pw.Padding(
-            padding: const pw.EdgeInsets.all(10),
+            padding: const pw.EdgeInsets.symmetric(vertical: 8),
             child: pw.Row(
               mainAxisAlignment: pw.MainAxisAlignment.spaceEvenly,
               children: [
-                pw.Container(
-                  width: 240,
-                  height: 330,
-                  child: pw.Image(pw.MemoryImage(base64Decode(imageList[i]))),
+                pw.ClipRRect(
+                  horizontalRadius: 5,
+                  verticalRadius: 5,
+                  child: pw.SizedBox(
+                    width: _attachmentImageWidth,
+                    height: _attachmentImageHeight,
+                    child: pw.Image(
+                      pw.MemoryImage(base64Decode(imageList[i])),
+                      fit: pw.BoxFit.cover,
+                    ),
+                  ),
                 ),
                 if (i + 1 < imageList.length)
-                  pw.Container(
-                    width: 240,
-                    height: 330,
-                    child: pw.Image(
-                      pw.MemoryImage(base64Decode(imageList[i + 1])),
+                  pw.ClipRRect(
+                    horizontalRadius: 5,
+                    verticalRadius: 5,
+                    child: pw.SizedBox(
+                      width: _attachmentImageWidth,
+                      height: _attachmentImageHeight,
+                      child: pw.Image(
+                        pw.MemoryImage(base64Decode(imageList[i + 1])),
+                        fit: pw.BoxFit.cover,
+                      ),
                     ),
                   ),
               ],
@@ -167,21 +244,7 @@ List<pw.Widget> _buildCommandWidgets(
               lineText: command.sourceLine,
             );
       return [
-        pw.Padding(
-          padding: const pw.EdgeInsets.only(left: 20),
-          child: pw.Row(
-            crossAxisAlignment: pw.CrossAxisAlignment.start,
-            children: [
-              pw.Padding(
-                padding: const pw.EdgeInsets.only(top: 3),
-                child: pw.Image(assets.bulletImage, width: 10, height: 10),
-              ),
-              pw.SizedBox(width: 5),
-              pw.Expanded(
-                  child: pw.Text(astreinteTexte, style: styles.classic)),
-            ],
-          ),
-        ),
+        _buildBulletRow(astreinteTexte, styles.classic),
       ];
     case _TemplateCommandType.astreintePrice:
       if (!variablesContrat['hasAstreinte']) {
@@ -264,13 +327,15 @@ List<pw.Widget> _buildCommandWidgets(
                 ),
               )
               .toList(),
+          styles,
+          assets,
         ),
       ];
     case _TemplateCommandType.separator:
       return [
         pw.Divider(
-          color: PdfColors.black,
-          thickness: 1.0,
+          color: _picquetteBorderGrey,
+          thickness: .7,
         ),
       ];
     case _TemplateCommandType.pageBreak:
@@ -299,10 +364,23 @@ pw.Widget _formatMarkdown(
       return _buildTitleBanner(mdText, styles, assets);
     }
 
+    if (mdContent.tag == 'h2') {
+      return pw.Padding(
+        padding: const pw.EdgeInsets.only(top: 8, bottom: 10),
+        child: pw.Center(
+          child: pw.Text(
+            mdText.toUpperCase(),
+            textAlign: pw.TextAlign.center,
+            style: styles.pageTitle,
+          ),
+        ),
+      );
+    }
+
     if (mdContent.tag == 'hr') {
       return pw.Divider(
-        color: PdfColors.black,
-        thickness: 1.0,
+        color: _picquetteBorderGrey,
+        thickness: .7,
       );
     }
 
@@ -311,11 +389,14 @@ pw.Widget _formatMarkdown(
       if (highlightedMatch != null) {
         return pw.Text(highlightedMatch.group(1)!, style: styles.underline);
       }
-      return pw.Text(mdText, style: styles.bold);
+      return pw.Padding(
+        padding: const pw.EdgeInsets.only(top: 5, bottom: 1),
+        child: pw.Text(mdText, style: styles.subheading),
+      );
     }
 
     if (mdContent.tag == 'ul') {
-      return _buildBulletRow(mdText, styles.classic, assets.bulletImage);
+      return _buildBulletRow(mdText, styles.classic);
     }
 
     if (mdContent.tag == 'em') {
@@ -332,6 +413,120 @@ pw.Widget _formatMarkdown(
   }
 
   return pw.Container();
+}
+
+pw.Widget _buildContractCover(
+  _PdfTemplateStyles styles,
+  _PdfTemplateAssets assets,
+) {
+  final contractNumber = variablesContrat['numeroContrat']?.toString() ?? '';
+  final clientName = variablesContrat['entreprise']?.toString() ?? '';
+  final clientAddress = <String>[
+    variablesContrat['adresse1']?.toString() ?? '',
+    variablesContrat['adresse2']?.toString() ?? '',
+  ].where((line) => line.trim().isNotEmpty).join('\n');
+  final contractorAddress = formatContractorAddressForContract(
+    variablesContrat['adressePrestataire']?.toString() ?? '',
+  );
+
+  return pw.Column(
+    crossAxisAlignment: pw.CrossAxisAlignment.stretch,
+    children: [
+      pw.SizedBox(height: 92),
+      pw.Row(
+        crossAxisAlignment: pw.CrossAxisAlignment.center,
+        children: [
+          pw.Image(
+            assets.logoImage,
+            width: 145,
+            height: 70,
+            fit: pw.BoxFit.contain,
+          ),
+          pw.SizedBox(width: 10),
+          pw.Expanded(
+            child: _buildHeavyText(
+              'FROID &\nCLIMATISATION',
+              styles.title.copyWith(fontSize: 13),
+            ),
+          ),
+          _buildHeavyText(
+            'CONTRAT PRO',
+            styles.title.copyWith(fontSize: 19),
+          ),
+        ],
+      ),
+      pw.SizedBox(height: 24),
+      _buildHeavyText(
+        'CONTRAT DE MAINTENANCE',
+        styles.pageTitle.copyWith(fontSize: 16),
+        textAlign: pw.TextAlign.center,
+      ),
+      pw.SizedBox(height: 2),
+      pw.Text(
+        'N°SAV$contractNumber',
+        textAlign: pw.TextAlign.center,
+        style: styles.bold.copyWith(fontSize: 11),
+      ),
+      pw.SizedBox(height: 18),
+      pw.Row(
+        crossAxisAlignment: pw.CrossAxisAlignment.start,
+        children: [
+          pw.Expanded(
+            child: _buildPartyCard(
+              eyebrow: 'Entre',
+              title: 'Ets PICQUETTE',
+              address: contractorAddress,
+              caption: 'ci-après désigné : Ets PICQUETTE',
+              styles: styles,
+            ),
+          ),
+          pw.SizedBox(width: _twoColumnGap),
+          pw.Expanded(
+            child: _buildPartyCard(
+              eyebrow: 'et',
+              title: clientName,
+              address: clientAddress,
+              caption: 'ci-après désigné : le client\nConcernant',
+              styles: styles,
+            ),
+          ),
+        ],
+      ),
+      pw.SizedBox(height: 22),
+    ],
+  );
+}
+
+pw.Widget _buildPartyCard({
+  required String eyebrow,
+  required String title,
+  required String address,
+  required String caption,
+  required _PdfTemplateStyles styles,
+}) {
+  return pw.Container(
+    height: 105,
+    padding: const pw.EdgeInsets.fromLTRB(18, 13, 14, 10),
+    decoration: pw.BoxDecoration(
+      color: PdfColors.white,
+      border: pw.Border.all(color: _picquetteBorderGrey, width: .8),
+      borderRadius: const pw.BorderRadius.all(pw.Radius.circular(5)),
+    ),
+    child: pw.Column(
+      crossAxisAlignment: pw.CrossAxisAlignment.start,
+      children: [
+        pw.Text(eyebrow, style: styles.small.copyWith(fontSize: 7.5)),
+        pw.SizedBox(height: 2),
+        pw.Text(title, style: styles.bold.copyWith(fontSize: 9.2)),
+        if (address.trim().isNotEmpty) ...[
+          pw.SizedBox(height: 1),
+          pw.Text(address, style: styles.bold.copyWith(fontSize: 8.2)),
+        ],
+        pw.Spacer(),
+        pw.Text(caption, style: styles.small.copyWith(fontSize: 7.2)),
+      ],
+    ),
+  );
 }
 
 List<pw.Widget> _buildAnnexTextWidgets(
@@ -368,7 +563,6 @@ List<pw.Widget> _buildAnnexTextWidgets(
         _buildBulletRow(
           remark.text.trim(),
           styles.classic,
-          assets.bulletImage,
         ),
       );
     }
@@ -378,6 +572,8 @@ List<pw.Widget> _buildAnnexTextWidgets(
 }
 
 List<pw.Widget> _buildComplementPricingWidgets(_PdfTemplateStyles styles) {
+  // Le renderer affiche les montants fournis par l'état métier ; il ne recalcule
+  // ni les coefficients d'option ni la TVA afin d'éviter une seconde formule.
   final widgets = <pw.Widget>[
     _buildPriceRow(
       'Prix main d\'oeuvre HT',
@@ -441,25 +637,666 @@ List<pw.Widget> _buildComplementPricingWidgets(_PdfTemplateStyles styles) {
   return widgets;
 }
 
-pw.Widget _buildTitleBanner(
-  String text,
+pw.Widget _buildFinalOfferPage(
   _PdfTemplateStyles styles,
   _PdfTemplateAssets assets,
 ) {
-  return pw.SizedBox(
-    width: double.infinity,
-    height: assets.titleCadre.height! /
-        (assets.titleCadre.width as num) *
-        (PdfPageFormat.a4.width -
-            PdfPageFormat.a4.marginLeft -
-            PdfPageFormat.a4.marginRight),
-    child: pw.Stack(
+  // Le texte de repli appartient uniquement au document : il ne modifie pas la
+  // durée persistée si aucune durée n'a été choisie dans l'interface.
+  final selectedDuration =
+      variablesContrat['dureeContrat']?.toString().trim() ?? '';
+  final displayedDuration = selectedDuration.isEmpty
+      ? '1 an renouvelable par tacite reconduction'
+      : selectedDuration;
+
+  return pw.Column(
+    crossAxisAlignment: pw.CrossAxisAlignment.stretch,
+    children: [
+      _buildTitleBanner(
+        'TABLEAU COMPARATIF DE NOS OFFRES',
+        styles,
+        assets,
+        topPadding: 0,
+      ),
+      pw.SizedBox(height: 6),
+      _buildOfferComparisonTable(styles),
+      pw.SizedBox(height: 4),
+      pw.Text(
+        '* Les délais d’intervention garantis s’appliquent aux demandes qualifiées d’urgentes par nos services, notamment en cas d’arrêt total d’installation,\n'
+        '  de risque pour la sécurité des personnes ou des biens, ou de situation susceptible d’entrainer une interruption significative de l’activité du client.',
+        style: styles.small.copyWith(fontSize: 5.15, lineSpacing: .5),
+      ),
+      pw.SizedBox(height: 13),
+      _buildTitleBanner('TARIFS ET SIGNATURES', styles, assets),
+      pw.SizedBox(height: 6),
+      _buildOfferPricingTable(styles),
+      pw.SizedBox(height: 9),
+      pw.RichText(
+        text: pw.TextSpan(
+          style: styles.small.copyWith(fontSize: 6.3),
+          children: [
+            pw.TextSpan(
+              text: 'Durée du contrat : ',
+              style: styles.bold.copyWith(fontSize: 6.3),
+            ),
+            pw.TextSpan(
+              text: '$displayedDuration. ',
+            ),
+            pw.TextSpan(
+              text: 'Périodicité : ',
+              style: styles.bold.copyWith(fontSize: 6.3),
+            ),
+            const pw.TextSpan(
+              text: 'Suivre le « Calendrier prévisionnel des visites ». ',
+            ),
+          ],
+        ),
+      ),
+      pw.SizedBox(height: 21),
+      pw.Row(
+        children: [
+          pw.Expanded(
+            child: _buildFinalSignatureBox('Ets PICQUETTE', styles),
+          ),
+          pw.SizedBox(width: _twoColumnGap),
+          pw.Expanded(child: _buildFinalSignatureBox('CLIENT', styles)),
+        ],
+      ),
+    ],
+  );
+}
+
+pw.Widget _buildOfferComparisonTable(_PdfTemplateStyles styles) {
+  // Les trois offres correspondent aux trois options du modèle de complément.
+  // Toute évolution de leur nombre doit donc faire évoluer le domaine et les
+  // deux tableaux de cette page ensemble.
+  return pw.Table(
+    columnWidths: const {
+      0: pw.FixedColumnWidth(_offerTableFirstColumnWidth),
+      1: pw.FlexColumnWidth(),
+      2: pw.FlexColumnWidth(),
+      3: pw.FlexColumnWidth(),
+    },
+    border: const pw.TableBorder(
+      horizontalInside: pw.BorderSide(color: PdfColors.white, width: .8),
+      verticalInside: pw.BorderSide(color: PdfColors.white, width: .8),
+    ),
+    children: [
+      pw.TableRow(
+        children: [
+          _buildOfferHeaderCell(
+            height: 37,
+            child: _buildHeavyText(
+              'PRESTATIONS',
+              styles.bold.copyWith(color: PdfColors.white, fontSize: 8.2),
+            ),
+          ),
+          for (int index = 1; index <= _contractOptionCount; index++)
+            _buildOfferHeaderCell(
+              height: 37,
+              child: _buildComparisonPackageHeader(index, styles),
+            ),
+        ],
+      ),
+      _buildComparisonRow(
+        height: 59,
+        styles: styles,
+        label: _buildCenteredLines([
+          _offerLine('Accès astreinte', styles, bold: true),
+          _offerLine('(24h/24 & 7j/7)', styles, bold: true),
+        ]),
+        offers: [
+          _buildOfferFeature(
+            styles,
+            checked: true,
+            lines: [
+              _offerLine('Taux horaire classique', styles),
+              _offerLine('majoré de 100% + frais de', styles, bold: true),
+              _offerLine('déplacement', styles),
+            ],
+          ),
+          for (int i = 0; i < 2; i++)
+            _buildOfferFeature(
+              styles,
+              checked: true,
+              lines: [
+                _offerLine('Tarif préférentiel :', styles, bold: true),
+                _offerLine('taux horaire classique +', styles),
+                _offerLine('frais de déplacement', styles),
+              ],
+            ),
+        ],
+      ),
+      _buildComparisonRow(
+        height: 55,
+        styles: styles,
+        label: _buildCenteredLines([
+          _offerLine('Délai d’intervention', styles, bold: true),
+          _offerLine('(hors astreinte)', styles, bold: true),
+          _offerLine('Du lundi au vendredi', styles),
+          _offerLine('de 7h30 à 17h30', styles),
+        ]),
+        offers: [
+          _buildOfferFeature(
+            styles,
+            checked: true,
+            lines: [
+              _offerLine('Aucune garantie', styles),
+              _offerLine('contractuelle de délai', styles),
+            ],
+          ),
+          _buildOfferFeature(
+            styles,
+            checked: true,
+            lines: [
+              _offerLine('Garantie sous', styles, bold: true),
+              _offerLine('48 heures*', styles, bold: true),
+            ],
+          ),
+          _buildOfferFeature(
+            styles,
+            checked: true,
+            lines: [
+              _offerLine('Garantie sous', styles, bold: true),
+              _offerLine('24 heures*', styles, bold: true),
+            ],
+          ),
+        ],
+      ),
+      _buildComparisonRow(
+        height: 48,
+        styles: styles,
+        label: _buildCenteredLines([
+          _offerLine('Portail client :', styles, bold: true),
+          _offerLine('suivi, factures et', styles),
+          _offerLine('rapports d’intervention', styles),
+        ]),
+        offers: [
+          _buildOfferFeature(styles, checked: false),
+          for (int i = 0; i < 2; i++)
+            _buildOfferFeature(
+              styles,
+              checked: true,
+              lines: [
+                _offerLine('Accès complet', styles, bold: true),
+                _offerLine('portail client', styles, bold: true),
+              ],
+            ),
+        ],
+      ),
+      _buildComparisonRow(
+        height: 53,
+        styles: styles,
+        label: _buildCenteredLines([
+          _offerLine('Priorisation des', styles, bold: true),
+          _offerLine('demandes générales', styles, bold: true),
+          _offerLine('(Devis, documents,', styles),
+          _offerLine('infos...)', styles),
+        ]),
+        offers: [
+          _buildOfferFeature(styles, checked: false),
+          for (int i = 0; i < 2; i++)
+            _buildOfferFeature(
+              styles,
+              checked: true,
+              lines: [_offerLine('Prioritaire', styles, bold: true)],
+            ),
+        ],
+      ),
+      _buildComparisonRow(
+        height: 44,
+        styles: styles,
+        label: _buildCenteredLines([
+          _offerLine('Technicien', styles, bold: true),
+          _offerLine('référent dédié', styles, bold: true),
+        ]),
+        offers: [
+          _buildOfferFeature(styles, checked: false),
+          _buildOfferFeature(styles, checked: false),
+          _buildOfferFeature(
+            styles,
+            lines: [
+              _offerLine('Amélioration du suivi', styles, bold: true),
+              _offerLine('des installations', styles),
+              _offerLine('(assistance et technique)', styles),
+            ],
+          ),
+        ],
+      ),
+      _buildComparisonRow(
+        height: 43,
+        styles: styles,
+        label: _buildCenteredLines([
+          _offerLine('Réunion annuelle', styles, bold: true),
+          _offerLine('de suivi en', styles),
+          _offerLine('visioconférence', styles),
+        ]),
+        offers: [
+          _buildOfferFeature(styles, checked: false),
+          _buildOfferFeature(styles, checked: false),
+          _buildOfferFeature(styles, checked: true),
+        ],
+      ),
+      _buildComparisonRow(
+        height: 62,
+        styles: styles,
+        label: _buildCenteredLines([
+          _offerLine('Pièces', styles, bold: true),
+          _offerLine('détachées SAV', styles, bold: true),
+        ]),
+        offers: [
+          _buildOfferFeature(styles, checked: false),
+          _buildOfferFeature(styles, checked: false),
+          _buildOfferFeature(
+            styles,
+            checked: true,
+            lines: [
+              _offerLine('- 10 % sur la fourniture des', styles),
+              _offerLine('pièces détachées SAV', styles),
+              _offerLine('(hors fluides frigorigènes).', styles),
+            ],
+          ),
+        ],
+      ),
+    ],
+  );
+}
+
+pw.TableRow _buildComparisonRow({
+  required double height,
+  required _PdfTemplateStyles styles,
+  required pw.Widget label,
+  required List<pw.Widget> offers,
+}) {
+  return pw.TableRow(
+    children: [
+      _buildOfferBodyCell(
+        height: height,
+        color: _picquetteMediumBlue,
+        child: label,
+      ),
+      ...offers.map(
+        (offer) => _buildOfferBodyCell(
+          height: height,
+          color: _picquetteLightBlue,
+          child: offer,
+        ),
+      ),
+    ],
+  );
+}
+
+pw.Widget _buildOfferHeaderCell({
+  required double height,
+  required pw.Widget child,
+}) {
+  return pw.Container(
+    height: height,
+    alignment: pw.Alignment.center,
+    padding: const pw.EdgeInsets.symmetric(horizontal: 3, vertical: 3),
+    color: _picquettePurple,
+    child: child,
+  );
+}
+
+pw.Widget _buildOfferBodyCell({
+  required double height,
+  required PdfColor color,
+  required pw.Widget child,
+}) {
+  return pw.Container(
+    height: height,
+    alignment: pw.Alignment.center,
+    padding: const pw.EdgeInsets.symmetric(horizontal: 5, vertical: 3),
+    color: color,
+    child: child,
+  );
+}
+
+pw.Widget _buildComparisonPackageHeader(
+  int optionIndex,
+  _PdfTemplateStyles styles,
+) {
+  return pw.Column(
+    mainAxisAlignment: pw.MainAxisAlignment.center,
+    children: [
+      _buildStars(optionIndex, size: 9.5),
+      pw.SizedBox(height: 1),
+      _buildHeavyText(
+        _comparisonPackageName(optionIndex),
+        styles.bold.copyWith(
+          color: PdfColors.white,
+          fontSize: 7.4,
+          letterSpacing: -.25,
+        ),
+        textAlign: pw.TextAlign.center,
+      ),
+    ],
+  );
+}
+
+String _comparisonPackageName(int optionIndex) {
+  final title = getContractComplementOption(optionIndex).title.trim();
+  final displayTitle = title.isEmpty ? 'OPTION $optionIndex' : title;
+  if (displayTitle.toLowerCase().startsWith('picquette ')) {
+    return displayTitle.toUpperCase();
+  }
+  return 'PICQUETTE ${displayTitle.toUpperCase()}';
+}
+
+pw.Widget _buildOfferFeature(
+  _PdfTemplateStyles styles, {
+  bool? checked,
+  List<pw.Widget> lines = const [],
+}) {
+  return pw.Column(
+    mainAxisAlignment: pw.MainAxisAlignment.center,
+    children: [
+      if (checked == true) _buildCheckMark(),
+      if (checked == false) _buildUnavailableDot(),
+      if (checked != null && lines.isNotEmpty) pw.SizedBox(height: 1),
+      ...lines,
+    ],
+  );
+}
+
+pw.Widget _buildCenteredLines(List<pw.Widget> lines) {
+  return pw.Column(
+    mainAxisAlignment: pw.MainAxisAlignment.center,
+    children: lines,
+  );
+}
+
+pw.Widget _offerLine(
+  String text,
+  _PdfTemplateStyles styles, {
+  bool bold = false,
+}) {
+  return pw.Text(
+    text,
+    textAlign: pw.TextAlign.center,
+    style: (bold ? styles.bold : styles.classic).copyWith(
+      fontSize: 7.05,
+      lineSpacing: .35,
+    ),
+  );
+}
+
+pw.Widget _buildCheckMark() {
+  return pw.CustomPaint(
+    size: const PdfPoint(16, 12),
+    painter: (canvas, size) {
+      canvas
+        ..setStrokeColor(_picquettePurple)
+        ..setLineWidth(2.4)
+        ..moveTo(1, 6.5)
+        ..lineTo(5.5, 2)
+        ..lineTo(15, 11)
+        ..strokePath();
+    },
+  );
+}
+
+pw.Widget _buildUnavailableDot() {
+  return pw.Container(
+    width: 2.2,
+    height: 2.2,
+    decoration: const pw.BoxDecoration(
+      color: PdfColors.black,
+      shape: pw.BoxShape.circle,
+    ),
+  );
+}
+
+pw.Widget _buildStars(int count, {required double size}) {
+  return pw.Row(
+    mainAxisSize: pw.MainAxisSize.min,
+    children: [
+      for (int index = 0; index < count; index++) ...[
+        pw.SizedBox(
+          width: size,
+          height: size,
+          child: pw.Polygon(
+            fillColor: _picquetteCyan,
+            points: <PdfPoint>[
+              PdfPoint(size * .50, 0),
+              PdfPoint(size * .61, size * .36),
+              PdfPoint(size, size * .38),
+              PdfPoint(size * .69, size * .60),
+              PdfPoint(size * .80, size),
+              PdfPoint(size * .50, size * .76),
+              PdfPoint(size * .20, size),
+              PdfPoint(size * .31, size * .60),
+              PdfPoint(0, size * .38),
+              PdfPoint(size * .39, size * .36),
+            ],
+          ),
+        ),
+        if (index + 1 < count) pw.SizedBox(width: 1.3),
+      ],
+    ],
+  );
+}
+
+pw.Widget _buildOfferPricingTable(_PdfTemplateStyles styles) {
+  return pw.Table(
+    columnWidths: const {
+      0: pw.FixedColumnWidth(_offerTableFirstColumnWidth),
+      1: pw.FlexColumnWidth(),
+      2: pw.FlexColumnWidth(),
+      3: pw.FlexColumnWidth(),
+    },
+    border: const pw.TableBorder(
+      horizontalInside: pw.BorderSide(color: PdfColors.white, width: .8),
+      verticalInside: pw.BorderSide(color: PdfColors.white, width: .8),
+    ),
+    children: [
+      pw.TableRow(
+        children: [
+          pw.SizedBox(height: 22),
+          for (int index = 1; index <= _contractOptionCount; index++)
+            _buildPricingHeader(index, styles),
+        ],
+      ),
+      pw.TableRow(
+        children: [
+          _buildPricingLabel(
+            'Paiement Mensuel',
+            '12 mensualités\nFacturation mensuelle',
+            styles,
+          ),
+          for (int index = 1; index <= _contractOptionCount; index++)
+            _buildPricingChoice(index, monthly: true, styles: styles),
+        ],
+      ),
+      pw.TableRow(
+        children: [
+          _buildPricingLabel(
+            'Paiement Annuel',
+            'Paiement comptant à la\nsignature du contrat',
+            styles,
+          ),
+          for (int index = 1; index <= _contractOptionCount; index++)
+            _buildPricingChoice(index, monthly: false, styles: styles),
+        ],
+      ),
+    ],
+  );
+}
+
+pw.Widget _buildPricingHeader(int optionIndex, _PdfTemplateStyles styles) {
+  final title = getContractComplementOption(optionIndex).title.trim();
+  return pw.Container(
+    height: 22,
+    color: _picquettePurple,
+    alignment: pw.Alignment.center,
+    padding: const pw.EdgeInsets.symmetric(horizontal: 3),
+    child: pw.Row(
+      mainAxisAlignment: pw.MainAxisAlignment.center,
       children: [
-        pw.Image(assets.titleCadre, fit: pw.BoxFit.cover),
-        pw.Center(
-          child: pw.Text(text, style: styles.title),
+        _buildStars(optionIndex, size: 7),
+        pw.SizedBox(width: 4),
+        _buildHeavyText(
+          (title.isEmpty ? 'OPTION $optionIndex' : title).toUpperCase(),
+          styles.bold.copyWith(
+            color: PdfColors.white,
+            fontSize: 7.3,
+            letterSpacing: -.2,
+          ),
         ),
       ],
+    ),
+  );
+}
+
+pw.Widget _buildPricingLabel(
+  String title,
+  String subtitle,
+  _PdfTemplateStyles styles,
+) {
+  return pw.Container(
+    height: 39,
+    color: _picquetteMediumBlue,
+    alignment: pw.Alignment.center,
+    child: pw.Column(
+      mainAxisAlignment: pw.MainAxisAlignment.center,
+      children: [
+        pw.Text(
+          title,
+          textAlign: pw.TextAlign.center,
+          style: styles.bold.copyWith(fontSize: 7.25),
+        ),
+        pw.Text(
+          subtitle,
+          textAlign: pw.TextAlign.center,
+          style: styles.small.copyWith(fontSize: 5.4, lineSpacing: .25),
+        ),
+      ],
+    ),
+  );
+}
+
+pw.Widget _buildPricingChoice(
+  int optionIndex, {
+  required bool monthly,
+  required _PdfTemplateStyles styles,
+}) {
+  final monthlyHt = _priceTtcToHt(
+    calculateDisplayedOptionMonthlyTtc(optionIndex),
+  );
+  final annualHt = _priceTtcToHt(
+    calculateDisplayedOptionSingleTtc(optionIndex),
+  );
+  final primaryPrice = monthly ? monthlyHt : annualHt;
+  final secondaryPrice = monthly ? monthlyHt * 12 : annualHt / 12;
+  final primaryUnit = monthly ? '€ HT / mois' : '€ HT / an';
+  final secondaryUnit = monthly ? '€ HT / an' : '€ HT / mois';
+
+  return pw.Container(
+    height: 39,
+    color: _picquetteLightBlue,
+    padding: const pw.EdgeInsets.symmetric(horizontal: 8),
+    child: pw.Row(
+      children: [
+        pw.Container(
+          width: 17,
+          height: 17,
+          decoration: pw.BoxDecoration(
+            color: PdfColors.white,
+            border: pw.Border.all(color: PdfColors.grey700, width: .7),
+          ),
+        ),
+        pw.SizedBox(width: 6),
+        pw.Expanded(
+          child: pw.Column(
+            mainAxisAlignment: pw.MainAxisAlignment.center,
+            crossAxisAlignment: pw.CrossAxisAlignment.end,
+            children: [
+              pw.Text(
+                '${formatEuroAmount(primaryPrice)} $primaryUnit',
+                textAlign: pw.TextAlign.right,
+                style: styles.bold.copyWith(fontSize: 7.15),
+              ),
+              pw.Text(
+                'soit ${formatEuroAmount(secondaryPrice)} $secondaryUnit',
+                textAlign: pw.TextAlign.right,
+                style: styles.italic.copyWith(fontSize: 5.6),
+              ),
+            ],
+          ),
+        ),
+      ],
+    ),
+  );
+}
+
+double _priceTtcToHt(double priceTtc) {
+  // Les montants métier sont TTC ; le tableau final les présente hors taxes.
+  // Aucun arrondi intermédiaire n'est appliqué pour conserver le calcul source.
+  final tvaFactor = 1 + customTva / 100;
+  return tvaFactor == 0 ? priceTtc : priceTtc / tvaFactor;
+}
+
+pw.Widget _buildFinalSignatureBox(
+  String party,
+  _PdfTemplateStyles styles,
+) {
+  return pw.Container(
+    height: 82,
+    padding: const pw.EdgeInsets.fromLTRB(10, 8, 10, 6),
+    decoration: pw.BoxDecoration(
+      border: pw.Border.all(color: _picquetteBorderGrey, width: .8),
+      borderRadius: const pw.BorderRadius.all(pw.Radius.circular(5)),
+    ),
+    child: pw.Column(
+      crossAxisAlignment: pw.CrossAxisAlignment.start,
+      children: [
+        pw.Text('Signature', style: styles.classic.copyWith(fontSize: 8)),
+        pw.Text(party, style: styles.bold.copyWith(fontSize: 8.4)),
+      ],
+    ),
+  );
+}
+
+pw.Widget _buildHeavyText(
+  String text,
+  pw.TextStyle style, {
+  pw.TextAlign textAlign = pw.TextAlign.left,
+}) {
+  return pw.CustomPaint(
+    painter: (canvas, size) {
+      canvas
+        ..setStrokeColor(style.color ?? PdfColors.black)
+        ..setLineWidth(.28);
+    },
+    child: pw.Text(
+      text,
+      textAlign: textAlign,
+      style: style.copyWith(
+        renderingMode: PdfTextRenderingMode.fillAndStroke,
+      ),
+    ),
+  );
+}
+
+pw.Widget _buildTitleBanner(
+  String text,
+  _PdfTemplateStyles styles,
+  _PdfTemplateAssets assets, {
+  double topPadding = 6,
+}) {
+  return pw.Padding(
+    padding: pw.EdgeInsets.only(top: topPadding, bottom: 5),
+    child: pw.Container(
+      width: double.infinity,
+      height: 26,
+      alignment: pw.Alignment.center,
+      color: _picquetteSectionGrey,
+      child: _buildHeavyText(
+        text.toUpperCase(),
+        styles.title,
+        textAlign: pw.TextAlign.center,
+      ),
     ),
   );
 }
@@ -471,7 +1308,7 @@ pw.Widget _buildPriceRow(
   pw.TextStyle valueStyle,
 ) {
   return pw.Padding(
-    padding: const pw.EdgeInsets.only(left: 20, bottom: 4),
+    padding: const pw.EdgeInsets.symmetric(horizontal: 10, vertical: 2.5),
     child: pw.Row(
       children: [
         pw.Expanded(
@@ -485,49 +1322,130 @@ pw.Widget _buildPriceRow(
 }
 
 pw.Widget _buildComplementOptionsRow(_PdfTemplateStyles styles) {
-  return pw.Row(
-    crossAxisAlignment: pw.CrossAxisAlignment.start,
+  return pw.Table(
+    columnWidths: const {
+      0: pw.FixedColumnWidth(_complementOptionsFirstColumnWidth),
+      1: pw.FlexColumnWidth(),
+      2: pw.FlexColumnWidth(),
+      3: pw.FlexColumnWidth(),
+    },
+    border: const pw.TableBorder(
+      horizontalInside: pw.BorderSide(color: PdfColors.white, width: .7),
+      verticalInside: pw.BorderSide(color: PdfColors.white, width: .7),
+    ),
     children: [
-      pw.Expanded(child: _buildComplementOptionBox(1, styles)),
-      pw.SizedBox(width: 10),
-      pw.Expanded(child: _buildComplementOptionBox(2, styles)),
-      pw.SizedBox(width: 10),
-      pw.Expanded(child: _buildComplementOptionBox(3, styles)),
+      pw.TableRow(
+        children: [
+          pw.Container(height: 25),
+          ..._contractOptionIndexes.map(
+            (index) => _buildOptionHeaderCell(
+              getContractComplementOption(index).title,
+              styles,
+            ),
+          ),
+        ],
+      ),
+      pw.TableRow(
+        children: [
+          _buildPaymentLabelCell(
+            'PAIEMENT MENSUEL',
+            '12 mensualités',
+            styles,
+          ),
+          ..._contractOptionIndexes.map(
+            (index) => _buildPriceChoiceCell(
+              '${formatEuroAmount(calculateDisplayedOptionMonthlyTtc(index))} € TTC / mois',
+              styles,
+            ),
+          ),
+        ],
+      ),
+      pw.TableRow(
+        children: [
+          _buildPaymentLabelCell(
+            'PAIEMENT ANNUEL',
+            'Paiement comptant à la signature',
+            styles,
+          ),
+          ..._contractOptionIndexes.map(
+            (index) => _buildPriceChoiceCell(
+              '${formatEuroAmount(calculateDisplayedOptionSingleTtc(index))} € TTC / an',
+              styles,
+            ),
+          ),
+        ],
+      ),
     ],
   );
 }
 
-pw.Widget _buildComplementOptionBox(
-  int optionIndex,
+pw.Widget _buildOptionHeaderCell(
+  String title,
   _PdfTemplateStyles styles,
 ) {
-  final option = getContractComplementOption(optionIndex);
-
   return pw.Container(
-    padding: const pw.EdgeInsets.all(10),
-    decoration: pw.BoxDecoration(
-      border: pw.Border.all(color: PdfColors.blueGrey800),
-      color: PdfColors.blue50,
+    height: 25,
+    alignment: pw.Alignment.center,
+    color: _picquettePurple,
+    padding: const pw.EdgeInsets.symmetric(horizontal: 4),
+    child: pw.Text(
+      '*  ${title.toUpperCase()}',
+      textAlign: pw.TextAlign.center,
+      style: styles.bold.copyWith(color: PdfColors.white, fontSize: 7.3),
     ),
+  );
+}
+
+pw.Widget _buildPaymentLabelCell(
+  String title,
+  String subtitle,
+  _PdfTemplateStyles styles,
+) {
+  return pw.Container(
+    height: 51,
+    color: _picquetteMediumBlue,
+    alignment: pw.Alignment.center,
+    padding: const pw.EdgeInsets.symmetric(horizontal: 5),
     child: pw.Column(
-      crossAxisAlignment: pw.CrossAxisAlignment.start,
+      mainAxisAlignment: pw.MainAxisAlignment.center,
       children: [
-        pw.Center(
-          child: pw.Text(option.title, style: styles.bold),
-        ),
-        pw.SizedBox(height: 10),
-        pw.Text('Paiement comptant', style: styles.classic),
-        pw.SizedBox(height: 3),
         pw.Text(
-          '${formatEuroAmount(calculateDisplayedOptionSingleTtc(optionIndex))} €',
-          style: styles.bold,
+          title,
+          textAlign: pw.TextAlign.center,
+          style: styles.bold.copyWith(fontSize: 7.6),
         ),
-        pw.SizedBox(height: 10),
-        pw.Text('12 mensualités', style: styles.classic),
-        pw.SizedBox(height: 3),
+        pw.SizedBox(height: 2),
         pw.Text(
-          '${formatEuroAmount(calculateDisplayedOptionMonthlyTtc(optionIndex))} € / mois',
-          style: styles.bold,
+          subtitle,
+          textAlign: pw.TextAlign.center,
+          style: styles.small.copyWith(fontSize: 5.8),
+        ),
+      ],
+    ),
+  );
+}
+
+pw.Widget _buildPriceChoiceCell(String price, _PdfTemplateStyles styles) {
+  return pw.Container(
+    height: 51,
+    color: _picquetteLightBlue,
+    padding: const pw.EdgeInsets.symmetric(horizontal: 8),
+    child: pw.Row(
+      children: [
+        pw.Container(
+          width: 14,
+          height: 14,
+          decoration: pw.BoxDecoration(
+            color: PdfColors.white,
+            border: pw.Border.all(color: PdfColors.black, width: .7),
+          ),
+        ),
+        pw.SizedBox(width: 6),
+        pw.Expanded(
+          child: pw.Text(
+            price,
+            style: styles.bold.copyWith(fontSize: 7.2),
+          ),
         ),
       ],
     ),
@@ -537,18 +1455,21 @@ pw.Widget _buildComplementOptionBox(
 pw.Widget _buildBulletRow(
   String text,
   pw.TextStyle classicStyle,
-  pw.MemoryImage bulletImage,
 ) {
   return pw.Padding(
-    padding: const pw.EdgeInsets.only(left: 20),
+    padding: const pw.EdgeInsets.only(left: 8, bottom: 2),
     child: pw.Row(
       crossAxisAlignment: pw.CrossAxisAlignment.start,
       children: [
         pw.Padding(
-          padding: const pw.EdgeInsets.only(top: 3),
-          child: pw.Image(bulletImage, width: 10, height: 10),
+          padding: const pw.EdgeInsets.only(top: 3.5),
+          child: pw.Container(
+            width: 5,
+            height: 5,
+            color: _picquetteCyan,
+          ),
         ),
-        pw.SizedBox(width: 5),
+        pw.SizedBox(width: 6),
         pw.Expanded(child: pw.Text(text, style: classicStyle)),
       ],
     ),
@@ -574,7 +1495,13 @@ pw.Widget _buildTwoColumns(List<String> parts, pw.TextStyle boldStyle) {
   );
 }
 
-pw.Widget _buildBoxes(List<String> phrases) {
+pw.Widget _buildBoxes(
+  List<String> phrases,
+  _PdfTemplateStyles styles,
+  _PdfTemplateAssets assets,
+) {
+  // La commande historique alterne ses arguments entre les deux colonnes.
+  // Conserver cette répartition évite de changer les templates existants.
   final box1 = <String>[];
   final box2 = <String>[];
 
@@ -587,26 +1514,58 @@ pw.Widget _buildBoxes(List<String> phrases) {
   }
 
   return pw.Row(
-    mainAxisAlignment: pw.MainAxisAlignment.spaceEvenly,
+    crossAxisAlignment: pw.CrossAxisAlignment.start,
     children: [
-      _buildBox(box1),
-      pw.Spacer(),
-      _buildBox(box2),
+      pw.Expanded(child: _buildBox(box1, styles)),
+      pw.SizedBox(width: _twoColumnGap),
+      pw.Expanded(
+        child: _buildBox(
+          box2,
+          styles,
+          signatureImage: assets.signatureImage,
+        ),
+      ),
     ],
   );
 }
 
-pw.Widget _buildBox(List<String> phrases) {
+pw.Widget _buildBox(
+  List<String> phrases,
+  _PdfTemplateStyles styles, {
+  pw.MemoryImage? signatureImage,
+}) {
   return pw.Container(
-    width: 200,
-    height: 80,
+    height: 94,
+    padding: const pw.EdgeInsets.fromLTRB(12, 9, 12, 6),
     decoration: pw.BoxDecoration(
-      border: pw.Border.all(color: PdfColors.black),
+      border: pw.Border.all(color: _picquetteBorderGrey, width: .8),
+      borderRadius: const pw.BorderRadius.all(pw.Radius.circular(5)),
       color: PdfColors.white,
     ),
     child: pw.Column(
-      mainAxisAlignment: pw.MainAxisAlignment.center,
-      children: phrases.map((phrase) => pw.Text(phrase)).toList(),
+      crossAxisAlignment: pw.CrossAxisAlignment.start,
+      children: [
+        pw.Text('Signature', style: styles.classic.copyWith(fontSize: 8)),
+        if (phrases.isNotEmpty)
+          pw.Text(phrases.first, style: styles.bold.copyWith(fontSize: 9.2)),
+        if (phrases.length > 1)
+          pw.Text(
+            phrases.skip(1).where((text) => text.trim().isNotEmpty).join('\n'),
+            style: styles.small,
+          ),
+        if (signatureImage != null)
+          pw.Expanded(
+            child: pw.Align(
+              alignment: pw.Alignment.bottomCenter,
+              child: pw.Image(
+                signatureImage,
+                width: 100,
+                height: 40,
+                fit: pw.BoxFit.contain,
+              ),
+            ),
+          ),
+      ],
     ),
   );
 }

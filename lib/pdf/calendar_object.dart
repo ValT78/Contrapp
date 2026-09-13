@@ -4,24 +4,19 @@ import 'package:contrapp/object/contract_calendar.dart';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 
+const _calendarPurple = PdfColors.blue900;
+const _calendarLightBlue = PdfColors.blue50;
+const _calendarMediumBlue = PdfColors.blue100;
+
 pw.Widget buildCheckmark() {
-  return pw.Container(
-    width: 17,
-    height: 17,
-    decoration: const pw.BoxDecoration(
-      color: PdfColors.blue800,
-      shape: pw.BoxShape.circle,
-    ),
-    child: pw.Center(
-      child: pw.Text(
-        'X',
-        style: pw.TextStyle(
-          color: PdfColors.white,
-          fontWeight: pw.FontWeight.bold,
-          fontSize: 8,
-        ),
-      ),
-    ),
+  return pw.SvgImage(
+    svg: '''
+<svg viewBox="0 0 18 18" xmlns="http://www.w3.org/2000/svg">
+  <path d="M2 9.5 L7 14 L16 3" fill="none" stroke="#3f397b" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>
+''',
+    width: 15,
+    height: 15,
   );
 }
 
@@ -41,7 +36,7 @@ class _CalendarRowData {
   final double leftPadding;
 
   double get rowHeight =>
-      max(15.0 * (label.length / 25).ceil(), 30.0).toDouble();
+      max(12.0 * (label.length / 27).ceil(), 26.0).toDouble();
 }
 
 List<pw.Widget> buildCalendar(
@@ -62,8 +57,8 @@ List<pw.Widget> buildCalendar(
       _CalendarRowData(
         label: equip,
         monthsSelection: equipmentMonths,
-        style: style.copyWith(fontSize: 7),
-        backgroundColor: PdfColors.blue100,
+        style: style.copyWith(fontSize: 7.2),
+        backgroundColor: _calendarMediumBlue,
       ),
     );
 
@@ -73,8 +68,8 @@ List<pw.Widget> buildCalendar(
           label: operation.key,
           monthsSelection: operation.value,
           style: style.copyWith(fontSize: 6.5),
-          backgroundColor: PdfColors.blue50,
-          leftPadding: 16,
+          backgroundColor: _calendarLightBlue,
+          leftPadding: 12,
         ),
       );
     }
@@ -94,27 +89,24 @@ pw.Widget _buildCalendarTable({
 }) {
   return pw.Table(
     columnWidths: {
-      0: const pw.FixedColumnWidth(125),
+      0: const pw.FixedColumnWidth(117),
       for (int i = 1; i <= calendarMonths.length; i++)
-        i: const pw.FixedColumnWidth(40),
+        i: const pw.FixedColumnWidth(33.8),
     },
     children: [
       pw.TableRow(
         repeat: true,
-        decoration: const pw.BoxDecoration(
-          color: PdfColors.blue900,
-          borderRadius: pw.BorderRadius.only(
-            topLeft: pw.Radius.circular(5),
-            topRight: pw.Radius.circular(5),
-          ),
-        ),
+        decoration: const pw.BoxDecoration(color: _calendarPurple),
         children: [
           pw.Padding(
             padding: const pw.EdgeInsets.all(4),
             child: pw.Text(
               'EQUIPEMENT',
               textAlign: pw.TextAlign.center,
-              style: styleBold.copyWith(color: PdfColors.white),
+              style: styleBold.copyWith(
+                color: PdfColors.white,
+                fontSize: 7,
+              ),
             ),
           ),
           ...calendarMonths.map(
@@ -123,7 +115,10 @@ pw.Widget _buildCalendarTable({
               child: pw.Text(
                 month,
                 textAlign: pw.TextAlign.center,
-                style: styleBold.copyWith(color: PdfColors.white),
+                style: styleBold.copyWith(
+                  color: PdfColors.white,
+                  fontSize: 7,
+                ),
               ),
             ),
           ),
@@ -132,8 +127,8 @@ pw.Widget _buildCalendarTable({
       ...rows.map(_buildCalendarRow),
     ],
     border: const pw.TableBorder(
-      horizontalInside: pw.BorderSide(color: PdfColors.grey300, width: 0.5),
-      verticalInside: pw.BorderSide(color: PdfColors.grey300, width: 0.5),
+      horizontalInside: pw.BorderSide(color: PdfColors.white, width: 0.7),
+      verticalInside: pw.BorderSide(color: PdfColors.white, width: 0.7),
     ),
   );
 }
@@ -161,9 +156,9 @@ pw.TableRow _buildCalendarRow(_CalendarRowData row) {
         (month) => pw.Container(
           alignment: pw.Alignment.center,
           height: row.rowHeight,
-          color: row.backgroundColor == PdfColors.blue100
-              ? PdfColors.blue50
-              : null,
+          color: row.backgroundColor == _calendarMediumBlue
+              ? _calendarLightBlue
+              : row.backgroundColor,
           child: pw.Center(
             child: row.monthsSelection[month] == true
                 ? buildCheckmark()

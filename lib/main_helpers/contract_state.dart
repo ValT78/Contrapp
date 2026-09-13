@@ -6,13 +6,27 @@ import 'package:contrapp/object/equip_list.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
+const String contractorAddressLineDelimiter = '|';
+
+// Notificateurs consommés par les widgets de synthèse des montants.
 final ValueNotifier<double> tauxHoraireNotifier = ValueNotifier<double>(0);
 final ValueNotifier<double> hoursOfWorkNotifier = ValueNotifier<double>(0);
-
-// Montant HT (et TTC) du contrat
 final ValueNotifier<int> montantHTNotifier = ValueNotifier<int>(0);
 final ValueNotifier<int> montantTTCNotifier = ValueNotifier<int>(0);
 final ValueNotifier<int> totalHTNotifier = ValueNotifier<int>(0);
+
+// État partagé : catalogue de l'application, préférences réutilisables et
+// contrat en cours. Les listes précèdent le contrat afin d'en définir les
+// sélections initiales.
+EquipList equipToPick = EquipList(isModifyingApp: true);
+EquipList equipPicked = EquipList();
+Map<String, Map<String, String>> oldContractPaths = {};
+List<String> equipInformations = [];
+List<String> contractorAddresses = <String>[];
+List<String> contractDurations = <String>[];
+List<String> contractSigners = <String>[];
+bool hasCustomTva = false;
+Map<String, dynamic> variablesContrat = resetVariablesContrat();
 
 double _readContractDouble(dynamic rawValue, {double fallback = 0.0}) {
   if (rawValue is num) {
@@ -26,6 +40,9 @@ double _roundPrice(double value) {
   return double.parse(value.toStringAsFixed(2));
 }
 
+// Ces accesseurs maintiennent simultanément la valeur persistée et les
+// notificateurs observés par l'interface. Ils sont le point d'écriture des
+// montants du contrat.
 double get tauxHoraire {
   return _readContractDouble(variablesContrat['tauxHoraire']);
 }
@@ -81,20 +98,17 @@ double get montantTTC {
   return _readContractDouble(variablesContrat['montantTTC']);
 }
 
-EquipList equipToPick =
-    EquipList(isModifyingApp: true); // Votre liste d'équipements
-EquipList equipPicked = EquipList(); // Votre liste d'équipements sélectionnés
-
+// Le calendrier peut provenir d'un JSON non typé. Cette normalisation légère
+// conserve les données chargées ; la synchronisation complète intervient quand
+// la liste d'équipements est connue.
 SelectedCalendarData get selectedCalendar {
   final rawCalendar = variablesContrat['selectedCalendar'];
   if (rawCalendar is SelectedCalendarData) {
-    // Les données sont déjà dans le format attendu. Juste une vérification de type, pas plus de code que ça
     return rawCalendar;
   }
 
   final normalized = <String, EquipmentCalendarData>{};
   if (rawCalendar is Map) {
-    // Si on a les mois pour l'équipement, on vérifie qu'on a aussi les mois pour les opérations, sinon on les ajoute
     for (final entry in rawCalendar.entries) {
       normalized[entry.key.toString()] = entry.value is Map
           ? Map<String, dynamic>.from(entry.value as Map)
@@ -118,7 +132,8 @@ List<String> _normalizeImageList(dynamic rawList) {
   return rawList.map((image) => image.toString()).toList();
 }
 
-// Liste des photos à attacher
+// `attachList` est l'ancien nom sauvegardé. Toute lecture le migre en mémoire
+// vers `imageList` afin que les prochains enregistrements aient un seul format.
 List<String> get imageList {
   final normalized = _normalizeImageList(
     variablesContrat['imageList'] ?? variablesContrat['attachList'],
@@ -133,7 +148,6 @@ set imageList(List<String> list) {
   variablesContrat.remove('attachList');
 }
 
-// Alias de compatibilité pour l'ancien nom attachList.
 List<String> get attachList {
   return imageList;
 }
@@ -148,6 +162,8 @@ void ensureImageListStructure() {
   );
 }
 
+// Les annexes et compléments sont réhydratés à la demande : un contrat chargé
+// depuis JSON devient un modèle typé sans imposer de migration de fichier.
 ContractAnnex get contractAnnex {
   final rawAnnex = variablesContrat['contractAnnex'];
   if (rawAnnex is ContractAnnex) {
@@ -218,6 +234,9 @@ ComplementOption getContractComplementOption(int optionIndex) {
   }
 }
 
+// Les prix théoriques constituent la base de calcul commune. Les prix saisis
+// explicitement pour une option restent des surcharges d'affichage et ne
+// modifient jamais cette base.
 double get complementServicesTotalHt {
   return _roundPrice(
     contractComplement.displayableServices.fold<double>(
@@ -284,33 +303,20 @@ String formatEuroAmount(double value) {
   return roundedValue.toStringAsFixed(2).replaceAll('.', ',');
 }
 
-Map<String, Map<String, String>> oldContractPaths = {};
-List<String> equipInformations = [];
-
-const String contractorAddressLineDelimiter = '|';
-List<String> contractorAddresses = <String>[];
-
 String _initialContractorAddressSelection() {
   return contractorAddresses.isNotEmpty ? contractorAddresses.first : '';
 }
-
-List<String> contractDurations = <String>[];
 
 String _initialContractDurationSelection() {
   return contractDurations.isNotEmpty ? contractDurations.first : '';
 }
 
-List<String> contractSigners = <String>[];
-
 String _initialContractSignerSelection() {
   return contractSigners.isNotEmpty ? contractSigners.first : '';
 }
 
-// Pour ouvrir le bouton s'il y en a
-bool hasCustomTva = false;
-
-Map<String, dynamic> variablesContrat = resetVariablesContrat();
-
+// Toute nouvelle clé persistée doit être ajoutée ici avec une valeur par
+// défaut, afin que les contrats et configurations plus anciens restent lisibles.
 Map<String, dynamic> resetVariablesContrat() {
   return {
     'entreprise': '',

@@ -2,21 +2,19 @@ part of '../create_pdf.dart';
 
 class _PdfTemplateAssets {
   const _PdfTemplateAssets({
-    required this.titleCadre,
     required this.footerImage,
-    required this.headerImage,
+    required this.heroImage,
+    required this.logoImage,
     required this.signatureImage,
-    required this.bulletImage,
     required this.classicFont,
     required this.boldFont,
     required this.italicFont,
   });
 
-  final pw.MemoryImage titleCadre;
   final pw.MemoryImage footerImage;
-  final pw.MemoryImage headerImage;
+  final pw.MemoryImage heroImage;
+  final pw.MemoryImage logoImage;
   final pw.MemoryImage signatureImage;
-  final pw.MemoryImage bulletImage;
   final pw.Font classicFont;
   final pw.Font boldFont;
   final pw.Font italicFont;
@@ -30,6 +28,9 @@ class _PdfTemplateStyles {
     required this.underline,
     required this.highlighted,
     required this.title,
+    required this.pageTitle,
+    required this.subheading,
+    required this.small,
   });
 
   final pw.TextStyle classic;
@@ -38,7 +39,17 @@ class _PdfTemplateStyles {
   final pw.TextStyle underline;
   final pw.TextStyle highlighted;
   final pw.TextStyle title;
+  final pw.TextStyle pageTitle;
+  final pw.TextStyle subheading;
+  final pw.TextStyle small;
 }
+
+const _picquettePurple = PdfColors.blue900;
+const _picquetteCyan = PdfColors.blue500;
+const _picquetteLightBlue = PdfColors.blue50;
+const _picquetteMediumBlue = PdfColors.blue100;
+const _picquetteSectionGrey = PdfColors.grey200;
+const _picquetteBorderGrey = PdfColors.grey300;
 
 class _PdfTemplatePageThemes {
   const _PdfTemplatePageThemes({
@@ -52,11 +63,10 @@ class _PdfTemplatePageThemes {
 
 Future<_PdfTemplateAssets> _loadPdfTemplateAssets() async {
   // Chargement des assets utilisées dans le PDF
-  final titleCadreBytes = await rootBundle.load('assets/titleCadre.png');
-  final footerBytes = await rootBundle.load('assets/footer.png');
-  final headerBytes = await rootBundle.load('assets/header.png');
+  final footerBytes = await rootBundle.load('assets/contract_footer.png');
+  final heroBytes = await rootBundle.load('assets/contract_hero.jpg');
+  final logoBytes = await rootBundle.load('assets/logo.png');
   final signatureBytes = await rootBundle.load('assets/signature.png');
-  final bulletBytes = await rootBundle.load('assets/bulletPoint.png');
   final classicFontBytes =
       await rootBundle.load('assets/fonts/Gotham-Book.ttf');
   final boldFontBytes = await rootBundle.load('assets/fonts/Gotham-Bold.ttf');
@@ -64,11 +74,10 @@ Future<_PdfTemplateAssets> _loadPdfTemplateAssets() async {
       await rootBundle.load('assets/fonts/Gotham-BookItalic.ttf');
 
   return _PdfTemplateAssets(
-    titleCadre: pw.MemoryImage(titleCadreBytes.buffer.asUint8List()),
     footerImage: pw.MemoryImage(footerBytes.buffer.asUint8List()),
-    headerImage: pw.MemoryImage(headerBytes.buffer.asUint8List()),
+    heroImage: pw.MemoryImage(heroBytes.buffer.asUint8List()),
+    logoImage: pw.MemoryImage(logoBytes.buffer.asUint8List()),
     signatureImage: pw.MemoryImage(signatureBytes.buffer.asUint8List()),
-    bulletImage: pw.MemoryImage(bulletBytes.buffer.asUint8List()),
     classicFont: pw.Font.ttf(classicFontBytes),
     boldFont: pw.Font.ttf(boldFontBytes),
     italicFont: pw.Font.ttf(italicFontBytes),
@@ -79,18 +88,20 @@ _PdfTemplateStyles _buildPdfTemplateStyles(_PdfTemplateAssets assets) {
   return _PdfTemplateStyles(
     classic: pw.TextStyle(
       font: assets.classicFont,
-      fontSize: 12,
-      lineSpacing: 5,
+      fontSize: 8.8,
+      lineSpacing: 1.8,
+      color: PdfColors.black,
     ),
     bold: pw.TextStyle(
       font: assets.boldFont,
-      fontSize: 12,
-      lineSpacing: 2,
+      fontSize: 8.8,
+      lineSpacing: 1.2,
+      color: PdfColors.black,
     ),
     italic: pw.TextStyle(
       font: assets.italicFont,
-      fontSize: 12,
-      lineSpacing: 0.3,
+      fontSize: 8.2,
+      lineSpacing: 1.2,
     ),
     underline: pw.TextStyle(
       font: assets.italicFont,
@@ -101,51 +112,48 @@ _PdfTemplateStyles _buildPdfTemplateStyles(_PdfTemplateAssets assets) {
     ),
     title: pw.TextStyle(
       font: assets.boldFont,
-      fontSize: 20,
-      color: PdfColors.white,
+      fontSize: 15,
+      fontWeight: pw.FontWeight.bold,
+      letterSpacing: -.45,
+      color: _picquettePurple,
+    ),
+    pageTitle: pw.TextStyle(
+      font: assets.boldFont,
+      fontSize: 15,
+      fontWeight: pw.FontWeight.bold,
+      letterSpacing: -.45,
+      color: _picquettePurple,
+    ),
+    subheading: pw.TextStyle(
+      font: assets.boldFont,
+      fontSize: 9,
+      fontWeight: pw.FontWeight.bold,
+      letterSpacing: -.15,
+      color: _picquettePurple,
+    ),
+    small: pw.TextStyle(
+      font: assets.classicFont,
+      fontSize: 7,
+      lineSpacing: 1,
     ),
   );
 }
 
 _PdfTemplatePageThemes _buildPdfTemplatePageThemes(_PdfTemplateAssets assets) {
   final pageFormat = PdfPageFormat.a4;
-  const footerSpacing = 12.0;
-  final footerHeight = assets.footerImage.height! /
-      (assets.footerImage.width as num) *
-      pageFormat.width;
+  const horizontalMargin = 36.0;
+  const footerSpacing = 8.0;
   final contentMargin = pw.EdgeInsets.only(
-    bottom: footerHeight + footerSpacing,
-    top: 20,
-    left: 20,
-    right: 20,
-  );
-
-  final footer = pw.SizedBox(
-    width: pageFormat.width,
-    child: pw.FittedBox(
-      fit: pw.BoxFit.scaleDown,
-      child: pw.Image(assets.footerImage),
-    ),
-  );
-
-  final header = pw.Container(
-    alignment: pw.Alignment.topCenter,
-    child: pw.Image(assets.headerImage),
+    bottom: footerSpacing,
+    top: 36,
+    left: horizontalMargin,
+    right: horizontalMargin,
   );
 
   // Apparence d'une page classique (sans image dans l'en-tête)
   final mainPageTheme = pw.PageTheme(
     pageFormat: pageFormat,
     margin: contentMargin,
-    buildBackground: (context) {
-      return pw.FullPage(
-        ignoreMargins: true,
-        child: pw.Container(
-          alignment: pw.Alignment.bottomCenter,
-          child: footer,
-        ),
-      );
-    },
   );
 
   // Apparence de la première page (avec image dans l'en-tête)
@@ -153,25 +161,40 @@ _PdfTemplatePageThemes _buildPdfTemplatePageThemes(_PdfTemplateAssets assets) {
     pageFormat: pageFormat,
     margin: contentMargin,
     buildBackground: (context) {
-      final pageWidth = pageFormat.width;
       return pw.FullPage(
         ignoreMargins: true,
         child: pw.Stack(
           children: [
-            pw.Positioned(
-              top: 0,
-              child: pw.SizedBox(
-                width: pageWidth,
-                child: pw.FittedBox(
-                  fit: pw.BoxFit.scaleDown,
-                  child: header,
+            if (context.pageNumber == 1) ...[
+              pw.Positioned(
+                top: 0,
+                left: 0,
+                right: 0,
+                child: pw.SizedBox(
+                  width: pageFormat.width,
+                  height: 102,
+                  child: pw.Image(
+                    assets.heroImage,
+                    fit: pw.BoxFit.cover,
+                  ),
                 ),
               ),
-            ),
-            pw.Positioned(
-              bottom: 0,
-              child: footer,
-            ),
+              pw.Positioned(
+                top: 102,
+                left: 0,
+                right: 0,
+                child: pw.Container(height: 10, color: _picquetteCyan),
+              ),
+              pw.Positioned(
+                top: 102,
+                left: 0,
+                child: pw.Container(
+                  width: pageFormat.width * .34,
+                  height: 10,
+                  color: _picquettePurple,
+                ),
+              ),
+            ],
           ],
         ),
       );

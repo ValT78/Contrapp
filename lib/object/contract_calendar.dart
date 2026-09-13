@@ -15,20 +15,20 @@ const List<String> calendarMonths = [
   'Déc',
 ];
 
-// On définit des types customs pour la lisibilité et la maintenabilité du code
-typedef MonthSelection = Map<String, bool>; 
+// Ces alias rendent explicite la structure persistée du calendrier.
+typedef MonthSelection = Map<String, bool>;
 typedef OperationCalendar = Map<String, MonthSelection>;
 typedef EquipmentCalendarData = Map<String, dynamic>;
 typedef SelectedCalendarData = Map<String, EquipmentCalendarData>;
 
-// Constructeur pour créer une sélection de mois vide
+// Chaque sélection contient toujours tous les mois pour éviter les clés
+// manquantes lors du rendu, même si les données chargées sont incomplètes.
 MonthSelection createEmptyMonthSelection([
   Iterable<String> months = calendarMonths,
 ]) {
   return {for (final month in months) month: false};
 }
 
-// Fonction pour normaliser les données de sélection de mois, en gérant les différentes structures possibles
 MonthSelection _normalizeMonthSelection(
   dynamic rawSelection,
   Iterable<String> months,
@@ -44,8 +44,9 @@ MonthSelection _normalizeMonthSelection(
   return normalized;
 }
 
-// Prend en entrée des données brutes de calendrier et les normalise pour garantir une structure cohérente, même si les données d'origine sont incomplètes ou mal formées
-// Permet de s'assurer que chaque équipement a une entrée valide dans le calendrier, avec une sélection de mois même si les données d'origine sont absentes ou incorrectes
+// Accepte le format historique, où un équipement contenait directement ses
+// mois, puis produit le format courant séparant les mois et les opérations.
+// Seuls les équipements et opérations encore présents sont conservés.
 SelectedCalendarData normalizeSelectedCalendar(
   dynamic rawCalendar,
   List<Equipment> equipments, [
@@ -56,8 +57,7 @@ SelectedCalendarData normalizeSelectedCalendar(
 
   for (final equipment in equipments) {
     final rawEntry = source[equipment.equipName];
-    final hasNestedStructure =
-        rawEntry is Map &&
+    final hasNestedStructure = rawEntry is Map &&
         (rawEntry.containsKey('months') || rawEntry.containsKey('operations'));
 
     final equipmentMonths = _normalizeMonthSelection(
@@ -65,10 +65,9 @@ SelectedCalendarData normalizeSelectedCalendar(
       months,
     );
 
-    final rawOperations =
-        hasNestedStructure && rawEntry['operations'] is Map
-            ? rawEntry['operations'] as Map
-            : const {};
+    final rawOperations = hasNestedStructure && rawEntry['operations'] is Map
+        ? rawEntry['operations'] as Map
+        : const {};
 
     final operations = <String, MonthSelection>{};
     for (final operation in equipment.operationsNotifier.value) {
@@ -88,6 +87,8 @@ SelectedCalendarData normalizeSelectedCalendar(
   return normalized;
 }
 
+// Met à jour la même map pour préserver les références détenues par l'interface
+// et l'état partagé, tout en retirant les entrées devenues orphelines.
 void syncSelectedCalendarWithEquipments(
   SelectedCalendarData calendar,
   List<Equipment> equipments, [
@@ -99,8 +100,9 @@ void syncSelectedCalendarWithEquipments(
     ..addAll(normalized);
 }
 
-// Prend en entrée un calendrier et un nom d'équipement, et garantit que cet équipement a une entrée valide dans le calendrier, avec une sélection de mois même si les données d'origine sont absentes ou incorrectes.
-// Pour la compatibilité
+// Les interactions de l'interface peuvent demander un équipement absent du
+// calendrier. On matérialise alors sa structure complète en conservant les
+// données compatibles déjà disponibles.
 EquipmentCalendarData _ensureEquipmentEntry(
   SelectedCalendarData calendar,
   String equipName, [
@@ -108,8 +110,7 @@ EquipmentCalendarData _ensureEquipmentEntry(
 ]) {
   final rawEntry = calendar[equipName];
   final rawEntryMap = rawEntry is Map ? rawEntry : null;
-  final hasNestedStructure =
-      rawEntryMap != null &&
+  final hasNestedStructure = rawEntryMap != null &&
       (rawEntryMap.containsKey('months') ||
           rawEntryMap.containsKey('operations'));
 
@@ -169,8 +170,8 @@ OperationCalendar getOperationMonthSelections(
   return normalized;
 }
 
-// Renvoie la sélection de mois pour une opération spécifique. 
-//Renvoie une sélection de mois vide si l'opération n'existe pas encore dans le calendrier
+// Une opération créée ou renommée commence sans mois sélectionné ; la méthode
+// ne modifie pas les sélections des autres opérations de l'équipement.
 MonthSelection getOperationMonthSelection(
   SelectedCalendarData calendar,
   String equipName,

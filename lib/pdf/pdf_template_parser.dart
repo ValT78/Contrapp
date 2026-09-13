@@ -1,6 +1,8 @@
 part of '../create_pdf.dart';
 
 enum _TemplateCommandType {
+  cover,
+  finalOffer,
   equipment,
   operation,
   calendar,
@@ -40,6 +42,13 @@ class _TemplateCommand {
 }
 
 const Map<String, _TemplateCommandType> _commandAliases = {
+  'cover': _TemplateCommandType.cover,
+  'couverture': _TemplateCommandType.cover,
+  'entetecontrat': _TemplateCommandType.cover,
+  'finaloffer': _TemplateCommandType.finalOffer,
+  'offrefinale': _TemplateCommandType.finalOffer,
+  'tableauoffres': _TemplateCommandType.finalOffer,
+  'tarifsetsignatures': _TemplateCommandType.finalOffer,
   'equipment': _TemplateCommandType.equipment,
   'equipement': _TemplateCommandType.equipment,
   'equipements': _TemplateCommandType.equipment,
@@ -139,6 +148,10 @@ const List<String> _supportedVariables = [
   'date',
   'dureeContrat',
   'nomSignataire',
+  'cover',
+  'couverture',
+  'finalOffer',
+  'offreFinale',
   'equipment',
   'operation',
   'calendar',
@@ -188,6 +201,22 @@ List<List<_TemplateLine>> _parseTemplate(String markdownData) {
     pages.last.add(
       line,
     ); // Sinon, on ajoute la ligne à la page courante (on utilise un multi-page, donc pas de vérification s'il y a la place)
+  }
+
+  for (final page in pages) {
+    final firstContentIndex =
+        page.indexWhere((line) => line.text.trim().isNotEmpty);
+    if (firstContentIndex <= 0) continue;
+
+    final firstContent = page[firstContentIndex];
+    final firstCommand = _parseTemplateCommand(
+      firstContent.text.trim(),
+      firstContent.number,
+      lineText: firstContent.text,
+    );
+    if (firstCommand?.type == _TemplateCommandType.cover) {
+      page.removeRange(0, firstContentIndex);
+    }
   }
 
   return pages;
@@ -304,6 +333,8 @@ _TemplateCommand _buildCommand(
   String lineText,
 ) {
   switch (type) {
+    case _TemplateCommandType.cover:
+    case _TemplateCommandType.finalOffer:
     case _TemplateCommandType.equipment:
     case _TemplateCommandType.operation:
     case _TemplateCommandType.calendar:

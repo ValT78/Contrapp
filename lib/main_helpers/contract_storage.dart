@@ -11,6 +11,8 @@ import 'package:flutter/foundation.dart';
 
 const int maxRecentContractRecords = 100;
 
+// Les valeurs proposées sont normalisées avant d'être conservées. Le premier
+// élément de chaque liste est la valeur sélectionnée par défaut pour un contrat.
 Future<bool> addContractorAddress(String address) async {
   final normalizedAddress = normalizeContractorAddress(address);
   if (normalizedAddress.isEmpty) {
@@ -53,6 +55,8 @@ Future<bool> setDefaultContractorAddress(String address) async {
   return true;
 }
 
+// Les durées suivent les mêmes règles de sélection que les adresses, mais sont
+// persistées séparément afin de rester modifiables indépendamment.
 Future<bool> addContractDuration(String duration) async {
   final normalizedDuration = normalizeContractDuration(duration);
   if (normalizedDuration.isEmpty) {
@@ -95,6 +99,8 @@ Future<bool> setDefaultContractDuration(String duration) async {
   return true;
 }
 
+// La liste des signataires est une préférence d'application ; sa modification
+// ne réécrit pas les contrats déjà enregistrés.
 Future<bool> addContractSigner(String signer) async {
   final normalizedSigner = normalizeContractSigner(signer);
   if (normalizedSigner.isEmpty) {
@@ -136,6 +142,8 @@ Future<bool> setDefaultContractSigner(String signer) async {
   return true;
 }
 
+// Charge uniquement la configuration partagée. Les clés optionnelles des
+// anciennes versions sont ensuite normalisées par leurs helpers respectifs.
 Future<void> loadAppData() async {
   final targetFile = _findContrappFile();
   if (targetFile == null) {
@@ -167,12 +175,14 @@ Future<void> loadAppData() async {
     contractSigners = loadContractSigners(data);
     ensureContractSignerSelection();
   } catch (e) {
-    // Handle decoding error
+    // Une configuration illisible ne doit pas empêcher l'ouverture de l'app.
     debugPrint('Error decoding JSON data: $e');
   }
 }
 
 Future<bool> saveContract() async {
+  // Le calendrier et les équipements sont liés : les synchroniser avant la
+  // sérialisation évite d'enregistrer des entrées devenues orphelines.
   syncContractCalendarWithSelectedEquipments();
   variablesContrat['equipPicked'] = equipPicked.equipList;
 
@@ -190,11 +200,11 @@ Future<bool> saveContract() async {
   return true;
 }
 
+// L'historique référence les fichiers récents ; sa taille est limitée sans
+// jamais supprimer les contrats présents sur le disque.
 void addContractToHistoric(String fileName, String filePath) {
-  // Obtenir la date actuelle
   final currentDate = DateTime.now().toIso8601String();
 
-  // Ajouter le fichier avec la date
   oldContractPaths[fileName] = {
     'path': filePath,
     'date': currentDate,
@@ -244,6 +254,8 @@ String generateNomFichier() {
   return '${variablesContrat['entreprise']}-${generateNumeroContrat()}';
 }
 
+// Les segments de chemin sont dérivés des données client : les nettoyer ici
+// garantit des noms valides sur Windows pour le contrat comme pour le PDF.
 String sanitizePathSegment(String value, {String fallback = 'Contrat'}) {
   final sanitized = value
       .replaceAll(RegExp(r'[<>:"/\\|?*\x00-\x1F]'), ' ')
@@ -294,6 +306,7 @@ File pdfOutputFile() {
 }
 
 File? findRootCgvFile() {
+  // Le tri rend le choix déterministe si plusieurs fichiers contiennent « cgv ».
   final rootFiles = Directory.current
       .listSync(recursive: false)
       .whereType<File>()
@@ -310,7 +323,8 @@ File? findRootCgvFile() {
   return null;
 }
 
-// Enregistre les modifications qui ont été effectuées dans la page des équipements de manière définitive dans un .contrapp
+// Le `.contrapp` ne contient que la configuration réutilisable de l'application,
+// distincte des données du contrat enregistrées dans un `.cntrt`.
 Future<void> modifyApp() async {
   final data = <String, dynamic>{
     'equipToPick': equipToPick.equipList.map((e) => e.toJson()).toList(),

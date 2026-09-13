@@ -1,57 +1,61 @@
-# AGENTS.md
+# Project priorities
 
-## Project
-Contrapp is a Flutter application used to prepare maintenance contracts for Picquette.
+Contrapp is a Flutter application used to prepare maintenance contracts for Picquette. It stores commercial data and generates contractual PDFs. Prioritize saved-data compatibility, correct totals, predictable Markdown templates, and visually correct PDFs.
 
-The app lets the user enter client/company information, select equipment, machines and operations, configure visits, attach images, add complementary information, then generate a PDF contract from a Markdown template.
+Apply KISS. Prefer explicit, readable code over speculative reuse, premature optimization, or architecture introduced only for style. Make the smallest focused change that solves the requested problem.
 
-## Core Concepts
-- `.contrapp` stores persistent application data between sessions.
-- `.cntrt` stores one contract so it can be reopened and edited.
-- `assets/template.md` is the source template used to generate the PDF.
-- Generated contracts are saved in the `Contrat/` folder.
-- The app currently relies on shared/global contract state, mostly exposed through `main_helpers`.
+## Existing architecture to preserve
 
-## Code Organization
-- `lib/main.dart` = app entry point, routes, startup loading.
-- `lib/pages/` = route-level pages.
-- `lib/skeleton/` = larger page sections and composed widgets.
-- `lib/common_tiles/` = reusable UI widgets.
-- `lib/specific_tiles/` = feature-specific UI widgets.
-- `lib/object/` = domain models and pure domain logic.
-- `lib/main_helpers/` = contract state, persistence, totals, dialogs and orchestration helpers.
-- `lib/pdf/` + `lib/create_pdf.dart` = PDF generation pipeline.
+- `lib/main.dart` starts the app, loads data, and declares routes.
+- `lib/pages/` owns route-level orchestration; `lib/skeleton/` composes major page sections.
+- `lib/common_tiles/` contains reusable UI without feature-specific business logic; `lib/specific_tiles/` contains feature UI and delegates persistence and calculations.
+- `lib/object/` owns domain models, serialization, and pure business logic.
+- `lib/main_helpers/contract_state.dart` owns shared contract state, defaults, and normalization. `contract_storage.dart` owns persistence, paths, and recent-contract history.
+- `lib/pdf/` separates template parsing/validation, PDF context/assets/styles, rendering, and user-facing PDF errors. `lib/create_pdf.dart` only orchestrates generation.
+- `saved_value_picker.dart` is the canonical configurable-list picker for contractor addresses, durations, and signers. Do not create a specialized duplicate without a concrete functional difference.
 
-## Main Domain Areas
-- Equipment catalog and selected equipment.
-- Machines and operations.
-- Visit calendar.
-- Contract totals and pricing.
-- Attachments/images.
-- Annexes and complement/options pricing.
-- PDF template parsing and rendering.
+Do not introduce new global state, a generic manager, or shared infrastructure unless it has a clearly project-wide responsibility. Move code into shared infrastructure only after it has real consumers in multiple areas.
 
-## Development Rules
-- Use Windows PowerShell commands only.
-- Prefer minimal, focused diffs.
-- Do not refactor unrelated files.
-- Do not add dependencies without asking first.
-- Keep business logic out of widgets when practical.
-- Preserve compatibility with existing `.contrapp` and `.cntrt` files when changing saved data.
-- Add/update focused tests when changing business logic, persistence, calendar behavior, pricing, or PDF generation.
-- Explain why a technical change is made and how it works.
+## Sources of truth
 
-## Commands
-- Run app: `flutter run`
-- Analyze: `flutter analyze`
-- Tests: `flutter test`
-- Run one test file: `flutter test test\main_logic_test.dart`
-- File-to-file diff outside a Git worktree: `git diff --no-index path1 path2`
+- `variablesContrat` is the current shared contract state. Widgets must not become a second source for prices, calendar data, or persisted values.
+- Keep contract calculations, VAT, complement coefficients, and defaults in one canonical owner. Do not duplicate them in widgets, Markdown templates, renderers, or tests.
+- `template.md` at the application root is the editable template used first at runtime. `assets/template.md` is the bundled fallback; keep it compatible when changing built-in template syntax or commands.
+- `pdf_template_parser.dart` owns template syntax, aliases, and validation; `pdf_template_context.dart` prepares data, styles, assets, and themes; `pdf_template_renderer.dart` owns PDF widget layout.
+- Keep PDF layout and style values near their owning renderer. Centralize a value only when it is genuinely shared branding or behavior.
 
-If a command fails because of PowerShell syntax, find the correct syntax and add it here.
+## Persistence and user files
 
-## Done When
-- Code compiles.
-- Relevant tests pass.
-- `flutter analyze` passes, or remaining issues are explained.
-- Changes stay within the requested scope.
+- `.contrapp` stores application configuration and catalogs. `.cntrt` stores a contract that can be reopened and edited.
+- A saved contract is stored in `Contrat/<client>/<contract>.cntrt`; its PDF and CGV are stored in `Contrat/<client>/<contract>/<contract>.pdf`.
+- The CGV file is found at the application root from a filename containing `cgv`.
+- For persisted data changes, add defaults and normalization for missing or legacy values. Do not rename or remove persisted keys without an explicit migration.
+- Keep `toJson`, `fromJson`, normalization, and initial state consistent. Add or update a focused legacy-data test for persistence changes.
+- `ReleaseV1.8/` is the latest build artifact: do not modify it during normal development. Update it only as part of producing a build.
+
+## Contract and PDF changes
+
+- Treat contract data, pricing, and template commands as human-facing interfaces: changes must remain easy to locate and understand.
+- Do not hard-code commercial data in PDF layout code when it has a domain owner.
+- When a PDF layout, template, or generated asset changes, verify the generated document visually as well as structurally.
+- Keep parsing and error reporting out of action buttons and widgets.
+
+## Code and comments
+
+- Use existing naming and file-layout conventions. Keep user-facing application and contract text in French unless the surrounding feature establishes another language.
+- Add short French comments for non-obvious blocks: explain intent, invariants, compatibility behavior, or a calculation relationship. Do not merely paraphrase code.
+- Preserve useful comments and update them when behavior changes. Comment regular cohesive blocks when that helps a developer follow the flow, especially persistence, pricing, calendar synchronization, and PDF layout logic.
+- Keep business logic out of widgets when practical. Avoid broad renames and unrelated refactors.
+- Do not add dependencies without asking first. Use Windows PowerShell commands only.
+
+## Validation
+
+- Run the focused test matching the change: `test/main_logic_test.dart` for totals, persistence, paths, and history; `test/integration/contract_loading_integration_test.dart` for `.cntrt` compatibility; `test/integration/pdf_generation_integration_test.dart` for PDF generation; relevant widget tests for UI changes.
+- For PDF changes, use the optional `CONTRAPP_PDF_PREVIEW` output when useful and inspect the affected pages visually.
+- Run `flutter analyze` and relevant tests before handoff. Report anything that could not be tested.
+
+## Scope and reporting
+
+- Do not refactor unrelated files or change user data and generated contract artifacts unless the request requires it.
+- Preserve compatibility with existing `.contrapp` and `.cntrt` files.
+- Report the reason for a technical change, its canonical owner when relevant, and any manually tunable or non-obvious derived behavior.

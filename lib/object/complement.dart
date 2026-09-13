@@ -56,17 +56,17 @@ class ContractComplement {
       services: services,
       option1: ComplementOption.fromJson(
         json['option1'],
-        fallbackTitle: 'Option 1',
+        fallbackTitle: 'Essentiel',
         fallbackCoefficient: 100.0,
       ),
       option2: ComplementOption.fromJson(
         json['option2'],
-        fallbackTitle: 'Option 2',
+        fallbackTitle: 'Priorité',
         fallbackCoefficient: 100.0,
       ),
       option3: ComplementOption.fromJson(
         json['option3'],
-        fallbackTitle: 'Option 3',
+        fallbackTitle: 'Performance',
         fallbackCoefficient: 100.0,
       ),
     );
@@ -142,15 +142,15 @@ class ComplementOption {
   double? actualMonthlyPriceTtc;
 
   factory ComplementOption.option1() {
-    return ComplementOption(title: 'Option 1', coefficient: 100.0);
+    return ComplementOption(title: 'Essentiel', coefficient: 100.0);
   }
 
   factory ComplementOption.option2() {
-    return ComplementOption(title: 'Option 2', coefficient: 100.0);
+    return ComplementOption(title: 'Priorité', coefficient: 100.0);
   }
 
   factory ComplementOption.option3() {
-    return ComplementOption(title: 'Option 3', coefficient: 100.0);
+    return ComplementOption(title: 'Performance', coefficient: 100.0);
   }
 
   factory ComplementOption.fromJson(

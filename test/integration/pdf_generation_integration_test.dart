@@ -104,6 +104,13 @@ void main() {
         expect(pdfBytes, isNotEmpty);
         expect(String.fromCharCodes(pdfBytes.take(4)), '%PDF');
         expect(await expectedPdf.length(), greaterThan(1000));
+
+        const previewPath = String.fromEnvironment('CONTRAPP_PDF_PREVIEW');
+        if (previewPath.isNotEmpty) {
+          final previewFile = File(previewPath);
+          await previewFile.parent.create(recursive: true);
+          await expectedPdf.copy(previewFile.path);
+        }
       } finally {
         Directory.current = originalCurrentDirectory;
         await _deleteIfExists(tempDir);
