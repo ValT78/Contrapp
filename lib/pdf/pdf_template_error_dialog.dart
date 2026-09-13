@@ -291,10 +291,27 @@ class _PdfErrorDialogDetails {
       ];
     }
 
+    if (lowerMessage.contains('tableau d\'offres') ||
+        lowerMessage.contains('marqueur')) {
+      return const <String>[
+        'Le tableau comparatif doit garder 4 cellules par ligne : une prestation et trois offres.',
+        'Utilisez :inclus:, :non_inclus: ou :vide: ; les symboles sont dessinés automatiquement.',
+        'Le bloc commence par {{ tableau_offres }} et finit par {{ /tableau_offres }}.',
+      ];
+    }
+
+    if (lowerMessage.contains('mise en gras')) {
+      return const <String>[
+        'Entourez toute la ligne concernée avec ** au début et ** à la fin.',
+        'Utilisez <br> pour séparer les lignes à l’intérieur d’un cadre ou d’une cellule.',
+      ];
+    }
+
     if (lowerMessage.contains('commande')) {
       return const <String>[
         'Les commandes comme {{ equipements }}, {{ operations }} ou {{ calendrier }} doivent être écrites seules sur leur ligne.',
         'Pour les commandes avec "|", conservez le nombre de textes indiqué dans l\'exemple.',
+        'L’aide du modèle PDF présente les nouveaux cadres, tableaux et marqueurs.',
       ];
     }
 

@@ -253,6 +253,12 @@ String _insertInformation(
       return formatContractorAddressForContract(value.toString());
     }
 
+    if (key == 'dureeContrat' && value.toString().trim().isEmpty) {
+      // Le repli ne modifie pas l'état sauvegardé : il évite seulement une
+      // phrase incomplète lorsque l'ancien contrat n'avait pas encore de durée.
+      return '1 an renouvelable par tacite reconduction';
+    }
+
     if (value is double) {
       return value.toInt().toString();
     }

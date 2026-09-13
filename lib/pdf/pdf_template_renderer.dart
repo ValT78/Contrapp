@@ -86,6 +86,7 @@ bool _templatePageHasVisibleContent(List<_TemplateLine> lines) {
       trimmed,
       line.number,
       lineText: line.text,
+      blockLines: line.blockLines,
     );
     if (command == null) return true;
 
@@ -112,6 +113,13 @@ bool _templatePageHasVisibleContent(List<_TemplateLine> lines) {
         break;
       case _TemplateCommandType.cover:
       case _TemplateCommandType.finalOffer:
+      case _TemplateCommandType.coverBrand:
+      case _TemplateCommandType.coverTitle:
+      case _TemplateCommandType.doubleBoxes:
+      case _TemplateCommandType.offerComparison:
+      case _TemplateCommandType.offerPricing:
+      case _TemplateCommandType.offerNote:
+      case _TemplateCommandType.offerTerms:
       case _TemplateCommandType.astreinteText:
       case _TemplateCommandType.complementPricing:
       case _TemplateCommandType.twoColumns:
@@ -141,6 +149,7 @@ List<pw.Widget> _markdownToWidget(
       trimmed,
       line.number,
       lineText: line.text,
+      blockLines: line.blockLines,
     );
     if (command != null) {
       return _buildCommandWidgets(command, styles, assets);
@@ -180,6 +189,73 @@ List<pw.Widget> _buildCommandWidgets(
       return [_buildContractCover(styles, assets)];
     case _TemplateCommandType.finalOffer:
       return [_buildFinalOfferPage(styles, assets)];
+    case _TemplateCommandType.coverBrand:
+      return [
+        _buildEditableCoverBrand(
+          command.arguments[0],
+          command.arguments[1],
+          command.lineNumber,
+          command.sourceLine,
+          styles,
+          assets,
+        ),
+      ];
+    case _TemplateCommandType.coverTitle:
+      return [
+        _buildEditableCoverTitle(
+          command.arguments[0],
+          command.arguments[1],
+          command.lineNumber,
+          command.sourceLine,
+          styles,
+        ),
+      ];
+    case _TemplateCommandType.doubleBoxes:
+      return [
+        _buildEditableDoubleBoxes(
+          command.arguments,
+          command.lineNumber,
+          command.sourceLine,
+          styles,
+        ),
+      ];
+    case _TemplateCommandType.offerComparison:
+      return [
+        _buildEditableOfferComparisonTable(
+          _parseOfferTable(command.blockLines, command.lineNumber),
+          command.lineNumber,
+          command.sourceLine,
+          styles,
+        ),
+      ];
+    case _TemplateCommandType.offerPricing:
+      return [
+        _buildOfferPricingTable(
+          styles,
+          monthlyLabel: command.arguments[0],
+          annualLabel: command.arguments[1],
+          lineNumber: command.lineNumber,
+          lineText: command.sourceLine,
+        ),
+      ];
+    case _TemplateCommandType.offerNote:
+      return [
+        _buildInlineTemplateText(
+          command.arguments.first,
+          command.lineNumber,
+          styles.small.copyWith(fontSize: 5.15, lineSpacing: .5),
+          styles.bold.copyWith(fontSize: 5.15, lineSpacing: .5),
+        ),
+      ];
+    case _TemplateCommandType.offerTerms:
+      return [
+        _buildInlineTemplateText(
+          command.arguments.first,
+          command.lineNumber,
+          styles.small.copyWith(fontSize: 6.3),
+          styles.bold.copyWith(fontSize: 6.3),
+        ),
+      ];
     case _TemplateCommandType.annexText:
       final widgets = _buildAnnexTextWidgets(styles, assets);
       return widgets.isEmpty ? [pw.Container()] : widgets;
@@ -384,7 +460,9 @@ pw.Widget _formatMarkdown(
       );
     }
 
-    if (child is md.Element && child.tag == 'strong') {
+    final rawTrimmed = lineText.trim();
+    final wholeLineBold = RegExp(r'^\*\*.+\*\*$').hasMatch(rawTrimmed);
+    if (child is md.Element && child.tag == 'strong' && wholeLineBold) {
       final highlightedMatch = RegExp(r'<s>(.*?)</s>').firstMatch(mdText);
       if (highlightedMatch != null) {
         return pw.Text(highlightedMatch.group(1)!, style: styles.underline);
@@ -408,11 +486,73 @@ pw.Widget _formatMarkdown(
       if (underlinedMatch != null) {
         return pw.Text(underlinedMatch.group(1)!, style: styles.underline);
       }
+      if (lineText.contains('**') ||
+          RegExp(r'<br\s*/?>', caseSensitive: false).hasMatch(lineText)) {
+        return _buildInlineTemplateText(
+          lineText,
+          lineNumber,
+          styles.classic,
+          styles.bold,
+        );
+      }
       return pw.Text(mdText, style: styles.classic);
     }
   }
 
   return pw.Container();
+}
+
+pw.Widget _buildInlineTemplateText(
+  String source,
+  int lineNumber,
+  pw.TextStyle normalStyle,
+  pw.TextStyle boldStyle,
+) {
+  final normalized = source.replaceAll(
+    RegExp(r'<br\s*/?>', caseSensitive: false),
+    '\n',
+  );
+  final spans = <pw.InlineSpan>[];
+  var cursor = 0;
+  for (final match
+      in RegExp(r'\*\*(.+?)\*\*', dotAll: true).allMatches(normalized)) {
+    if (match.start > cursor) {
+      spans.add(
+        pw.TextSpan(
+          text: _insertInformation(
+            normalized.substring(cursor, match.start),
+            lineNumber,
+            lineText: source,
+          ),
+        ),
+      );
+    }
+    spans.add(
+      pw.TextSpan(
+        text: _insertInformation(
+          match.group(1)!,
+          lineNumber,
+          lineText: source,
+        ),
+        style: boldStyle,
+      ),
+    );
+    cursor = match.end;
+  }
+  if (cursor < normalized.length) {
+    spans.add(
+      pw.TextSpan(
+        text: _insertInformation(
+          normalized.substring(cursor),
+          lineNumber,
+          lineText: source,
+        ),
+      ),
+    );
+  }
+  return pw.RichText(
+    text: pw.TextSpan(style: normalStyle, children: spans),
+  );
 }
 
 pw.Widget _buildContractCover(
@@ -495,6 +635,146 @@ pw.Widget _buildContractCover(
       pw.SizedBox(height: 22),
     ],
   );
+}
+
+pw.Widget _buildEditableCoverBrand(
+  String leftText,
+  String rightText,
+  int lineNumber,
+  String lineText,
+  _PdfTemplateStyles styles,
+  _PdfTemplateAssets assets,
+) {
+  return pw.Column(
+    children: [
+      pw.SizedBox(height: 92),
+      pw.Row(
+        crossAxisAlignment: pw.CrossAxisAlignment.center,
+        children: [
+          pw.Image(
+            assets.logoImage,
+            width: 145,
+            height: 70,
+            fit: pw.BoxFit.contain,
+          ),
+          pw.SizedBox(width: 10),
+          pw.Expanded(
+            child: _buildHeavyText(
+              _plainTemplateText(leftText, lineNumber, lineText),
+              styles.title.copyWith(fontSize: 13),
+            ),
+          ),
+          _buildHeavyText(
+            _plainTemplateText(rightText, lineNumber, lineText),
+            styles.title.copyWith(fontSize: 19),
+          ),
+        ],
+      ),
+      pw.SizedBox(height: 24),
+    ],
+  );
+}
+
+pw.Widget _buildEditableCoverTitle(
+  String title,
+  String subtitle,
+  int lineNumber,
+  String lineText,
+  _PdfTemplateStyles styles,
+) {
+  return pw.Column(
+    children: [
+      _buildHeavyText(
+        _plainTemplateText(title, lineNumber, lineText),
+        styles.pageTitle.copyWith(fontSize: 16),
+        textAlign: pw.TextAlign.center,
+      ),
+      pw.SizedBox(height: 2),
+      pw.Text(
+        _plainTemplateText(subtitle, lineNumber, lineText),
+        textAlign: pw.TextAlign.center,
+        style: styles.bold.copyWith(fontSize: 11),
+      ),
+      pw.SizedBox(height: 18),
+    ],
+  );
+}
+
+pw.Widget _buildEditableDoubleBoxes(
+  List<String> texts,
+  int lineNumber,
+  String lineText,
+  _PdfTemplateStyles styles,
+) {
+  // Le même composant sert à la couverture et aux signatures. Sa hauteur
+  // dépend uniquement du nombre de lignes afin de conserver une page aérée.
+  final lineCounts = texts.map(_simpleFormattedLineCount).toList();
+  final height = lineCounts.reduce(math.max) <= 2 ? 82.0 : 105.0;
+
+  return pw.Row(
+    crossAxisAlignment: pw.CrossAxisAlignment.start,
+    children: [
+      for (int index = 0; index < texts.length; index++) ...[
+        if (index > 0) pw.SizedBox(width: _twoColumnGap),
+        pw.Expanded(
+          child: pw.Container(
+            height: height,
+            padding: const pw.EdgeInsets.fromLTRB(12, 9, 12, 6),
+            decoration: pw.BoxDecoration(
+              border: pw.Border.all(color: _picquetteBorderGrey, width: .8),
+              borderRadius: const pw.BorderRadius.all(pw.Radius.circular(5)),
+              color: PdfColors.white,
+            ),
+            child: pw.Column(
+              crossAxisAlignment: pw.CrossAxisAlignment.start,
+              children: _buildSimpleFormattedLines(
+                texts[index],
+                lineNumber,
+                lineText,
+                normalStyle: styles.small.copyWith(fontSize: 7.2),
+                boldStyle: styles.bold.copyWith(fontSize: 9.2),
+              ),
+            ),
+          ),
+        ),
+      ],
+    ],
+  );
+}
+
+String _plainTemplateText(String text, int lineNumber, String lineText) {
+  return _insertInformation(text, lineNumber, lineText: lineText)
+      .replaceAll(RegExp(r'<br\s*/?>', caseSensitive: false), '\n')
+      .replaceAll('**', '');
+}
+
+int _simpleFormattedLineCount(String text) {
+  return text.split(RegExp(r'<br\s*/?>', caseSensitive: false)).length;
+}
+
+List<pw.Widget> _buildSimpleFormattedLines(
+  String source,
+  int lineNumber,
+  String lineText, {
+  required pw.TextStyle normalStyle,
+  required pw.TextStyle boldStyle,
+  pw.TextAlign textAlign = pw.TextAlign.left,
+}) {
+  final rawLines = source.split(
+    RegExp(r'<br\s*/?>', caseSensitive: false),
+  );
+  return rawLines.map((rawLine) {
+    final trimmed = rawLine.trim();
+    final isBold = trimmed.startsWith('**') && trimmed.endsWith('**');
+    final content = isBold && trimmed.length >= 4
+        ? trimmed.substring(2, trimmed.length - 2)
+        : trimmed.replaceAll('**', '');
+    return pw.Text(
+      _insertInformation(content, lineNumber, lineText: lineText),
+      textAlign: textAlign,
+      style: isBold ? boldStyle : normalStyle,
+    );
+  }).toList(growable: false);
 }
 
 pw.Widget _buildPartyCard({
@@ -704,6 +984,159 @@ pw.Widget _buildFinalOfferPage(
       ),
     ],
   );
+}
+
+pw.Widget _buildEditableOfferComparisonTable(
+  _OfferTableData data,
+  int lineNumber,
+  String lineText,
+  _PdfTemplateStyles styles,
+) {
+  const defaultRowHeights = <double>[59, 55, 48, 53, 44, 43, 62];
+  return pw.Table(
+    columnWidths: const {
+      0: pw.FixedColumnWidth(_offerTableFirstColumnWidth),
+      1: pw.FlexColumnWidth(),
+      2: pw.FlexColumnWidth(),
+      3: pw.FlexColumnWidth(),
+    },
+    border: const pw.TableBorder(
+      horizontalInside: pw.BorderSide(color: PdfColors.white, width: .8),
+      verticalInside: pw.BorderSide(color: PdfColors.white, width: .8),
+    ),
+    children: [
+      pw.TableRow(
+        children: [
+          _buildOfferHeaderCell(
+            height: 37,
+            child: _buildHeavyText(
+              _plainTemplateText(data.headers[0], lineNumber, lineText),
+              styles.bold.copyWith(color: PdfColors.white, fontSize: 8.2),
+              textAlign: pw.TextAlign.center,
+            ),
+          ),
+          for (int index = 1; index < data.headers.length; index++)
+            _buildOfferHeaderCell(
+              height: 37,
+              child: _buildEditableComparisonPackageHeader(
+                index,
+                data.headers[index],
+                lineNumber,
+                lineText,
+                styles,
+              ),
+            ),
+        ],
+      ),
+      for (int rowIndex = 0; rowIndex < data.rows.length; rowIndex++)
+        _buildComparisonRow(
+          height: _editableOfferRowHeight(
+            data.rows[rowIndex],
+            rowIndex < defaultRowHeights.length
+                ? defaultRowHeights[rowIndex]
+                : 44,
+          ),
+          styles: styles,
+          label: _buildCenteredLines(
+            _buildSimpleFormattedLines(
+              _stripOfferMarker(data.rows[rowIndex][0]),
+              lineNumber,
+              lineText,
+              normalStyle: styles.classic.copyWith(
+                fontSize: 7.05,
+                lineSpacing: .35,
+              ),
+              boldStyle: styles.bold.copyWith(
+                fontSize: 7.05,
+                lineSpacing: .35,
+              ),
+              textAlign: pw.TextAlign.center,
+            ),
+          ),
+          offers: [
+            for (int columnIndex = 1; columnIndex < 4; columnIndex++)
+              _buildOfferFeature(
+                styles,
+                checked: _offerMarkerValue(data.rows[rowIndex][columnIndex]),
+                lines: _buildSimpleFormattedLines(
+                  _stripOfferMarker(data.rows[rowIndex][columnIndex]),
+                  lineNumber,
+                  lineText,
+                  normalStyle: styles.classic.copyWith(
+                    fontSize: 7.05,
+                    lineSpacing: .35,
+                  ),
+                  boldStyle: styles.bold.copyWith(
+                    fontSize: 7.05,
+                    lineSpacing: .35,
+                  ),
+                  textAlign: pw.TextAlign.center,
+                ).where((widget) => widget is! pw.SizedBox).toList(),
+              ),
+          ],
+        ),
+    ],
+  );
+}
+
+pw.Widget _buildEditableComparisonPackageHeader(
+  int optionIndex,
+  String text,
+  int lineNumber,
+  String lineText,
+  _PdfTemplateStyles styles,
+) {
+  return pw.Column(
+    mainAxisAlignment: pw.MainAxisAlignment.center,
+    children: [
+      _buildStars(optionIndex, size: 9.5),
+      pw.SizedBox(height: 1),
+      _buildHeavyText(
+        _plainTemplateText(text, lineNumber, lineText).toUpperCase(),
+        styles.bold.copyWith(
+          color: PdfColors.white,
+          fontSize: 7.4,
+          letterSpacing: -.25,
+        ),
+        textAlign: pw.TextAlign.center,
+      ),
+    ],
+  );
+}
+
+double _editableOfferRowHeight(List<String> cells, double defaultHeight) {
+  var maximumLines = 1;
+  var hasMarker = false;
+  for (final cell in cells) {
+    maximumLines = math.max(
+      maximumLines,
+      _simpleFormattedLineCount(_stripOfferMarker(cell)),
+    );
+    hasMarker = hasMarker || _offerMarkerValue(cell) != null;
+  }
+  final requiredHeight = 20 + maximumLines * 7.2 + (hasMarker ? 10 : 0);
+  return math.max(defaultHeight, requiredHeight);
+}
+
+bool? _offerMarkerValue(String source) {
+  final trimmed = source.trimLeft().toLowerCase();
+  if (trimmed.startsWith(':inclus:') || trimmed.startsWith('✓')) return true;
+  if (trimmed.startsWith(':non_inclus:') || trimmed.startsWith('•')) {
+    return false;
+  }
+  return null;
+}
+
+String _stripOfferMarker(String source) {
+  return source
+      .replaceFirst(
+        RegExp(
+          r'^\s*(?::inclus:|:non_inclus:|:vide:|✓|•)\s*',
+          caseSensitive: false,
+        ),
+        '',
+      )
+      .trim();
 }
 
 pw.Widget _buildOfferComparisonTable(_PdfTemplateStyles styles) {
@@ -1078,7 +1511,15 @@ pw.Widget _buildStars(int count, {required double size}) {
   );
 }
 
-pw.Widget _buildOfferPricingTable(_PdfTemplateStyles styles) {
+pw.Widget _buildOfferPricingTable(
+  _PdfTemplateStyles styles, {
+  String monthlyLabel =
+      '**Paiement Mensuel**<br>12 mensualités<br>Facturation mensuelle',
+  String annualLabel =
+      '**Paiement Annuel**<br>Paiement comptant à la<br>signature du contrat',
+  int lineNumber = 0,
+  String lineText = '',
+}) {
   return pw.Table(
     columnWidths: const {
       0: pw.FixedColumnWidth(_offerTableFirstColumnWidth),
@@ -1101,8 +1542,9 @@ pw.Widget _buildOfferPricingTable(_PdfTemplateStyles styles) {
       pw.TableRow(
         children: [
           _buildPricingLabel(
-            'Paiement Mensuel',
-            '12 mensualités\nFacturation mensuelle',
+            monthlyLabel,
+            lineNumber,
+            lineText,
             styles,
           ),
           for (int index = 1; index <= _contractOptionCount; index++)
@@ -1112,8 +1554,9 @@ pw.Widget _buildOfferPricingTable(_PdfTemplateStyles styles) {
       pw.TableRow(
         children: [
           _buildPricingLabel(
-            'Paiement Annuel',
-            'Paiement comptant à la\nsignature du contrat',
+            annualLabel,
+            lineNumber,
+            lineText,
             styles,
           ),
           for (int index = 1; index <= _contractOptionCount; index++)
@@ -1150,8 +1593,9 @@ pw.Widget _buildPricingHeader(int optionIndex, _PdfTemplateStyles styles) {
 }
 
 pw.Widget _buildPricingLabel(
-  String title,
-  String subtitle,
+  String text,
+  int lineNumber,
+  String lineText,
   _PdfTemplateStyles styles,
 ) {
   return pw.Container(
@@ -1160,18 +1604,14 @@ pw.Widget _buildPricingLabel(
     alignment: pw.Alignment.center,
     child: pw.Column(
       mainAxisAlignment: pw.MainAxisAlignment.center,
-      children: [
-        pw.Text(
-          title,
-          textAlign: pw.TextAlign.center,
-          style: styles.bold.copyWith(fontSize: 7.25),
-        ),
-        pw.Text(
-          subtitle,
-          textAlign: pw.TextAlign.center,
-          style: styles.small.copyWith(fontSize: 5.4, lineSpacing: .25),
-        ),
-      ],
+      children: _buildSimpleFormattedLines(
+        text,
+        lineNumber,
+        lineText,
+        normalStyle: styles.small.copyWith(fontSize: 5.4, lineSpacing: .25),
+        boldStyle: styles.bold.copyWith(fontSize: 7.25),
+        textAlign: pw.TextAlign.center,
+      ),
     ),
   );
 }

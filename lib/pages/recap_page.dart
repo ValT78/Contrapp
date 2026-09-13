@@ -9,6 +9,7 @@ import 'package:contrapp/custom_navbar.dart';
 import 'package:contrapp/common_tiles/bouncy_action_button.dart';
 import 'package:contrapp/create_pdf.dart';
 import 'package:contrapp/pdf/pdf_template_error_dialog.dart';
+import 'package:contrapp/pdf/pdf_template_help_dialog.dart';
 import 'package:contrapp/specific_tiles/saved_value_picker.dart';
 
 class RecapPage extends StatelessWidget {
@@ -212,6 +213,12 @@ class RecapPage extends StatelessWidget {
                   ],
                 ),
                 const SizedBox(height: 24),
+                TextButton.icon(
+                  onPressed: () => showPdfTemplateHelpDialog(context),
+                  icon: const Icon(Icons.help_outline),
+                  label: const Text('Aide du modèle PDF'),
+                ),
+                const SizedBox(height: 8),
                 const Row(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: <Widget>[
