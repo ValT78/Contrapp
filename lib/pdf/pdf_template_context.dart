@@ -216,6 +216,7 @@ void _prepareContractDataForPdf() {
   ensureContractSignerSelection();
   ensureContractAnnexStructure();
   ensureContractComplementStructure();
+  removeLegacyOnCallData();
   recomputeContractPriceTotals();
 }
 
@@ -260,7 +261,14 @@ String _insertInformation(
     }
 
     if (value is double) {
-      return value.toInt().toString();
+      if (const <String>{
+        'montantHT',
+        'totalHT',
+        'montantTTC',
+      }.contains(key)) {
+        return formatEuroAmount(value);
+      }
+      return formatDecimalNumber(value);
     }
 
     return value.toString();

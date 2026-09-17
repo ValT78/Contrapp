@@ -6,6 +6,7 @@ import 'package:contrapp/object/contract_calendar.dart';
 import 'package:contrapp/object/equipment.dart';
 import 'package:contrapp/object/machine.dart';
 import 'package:contrapp/object/operation.dart';
+import 'package:contrapp/pdf/pdf_template_exception.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
@@ -43,7 +44,6 @@ void main() {
         app.variablesContrat['date'] = '20/03/2026';
         app.variablesContrat['versionContrat'] = 4;
         app.customTva = 20;
-        app.montantAstreinte = 0;
         app.tauxHoraire = 100;
         app.attachList = [];
 
@@ -117,6 +117,74 @@ void main() {
       }
     },
   );
+
+  test('generation fails clearly and writes nothing when no CGV exists',
+      () async {
+    final tempDir = await _createTempWorkspace('pdf_missing_cgv');
+    final originalCurrentDirectory = Directory.current;
+
+    try {
+      Directory.current = tempDir;
+      await File('template.md').writeAsString('''
+Client {{ entreprise }}
+{{ saut_de_page }}
+Contenu
+{{ saut_de_page }}
+Signature
+''');
+      app.variablesContrat['entreprise'] = 'Client sans CGV';
+      app.variablesContrat['date'] = '20/03/2026';
+      app.variablesContrat['versionContrat'] = 1;
+
+      await expectLater(
+        createPdfFromMarkdown(),
+        throwsA(
+          isA<PdfTemplateException>().having(
+            (error) => error.message,
+            'message',
+            contains('aucun fichier contenant "cgv"'),
+          ),
+        ),
+      );
+      expect(await app.pdfOutputFile().exists(), isFalse);
+    } finally {
+      Directory.current = originalCurrentDirectory;
+      await _deleteIfExists(tempDir);
+    }
+  });
+
+  test('root template has priority and reports its precise syntax error',
+      () async {
+    final tempDir = await _createTempWorkspace('pdf_root_template_priority');
+    final originalCurrentDirectory = Directory.current;
+
+    try {
+      Directory.current = tempDir;
+      await File('template.md').writeAsString(
+        'Première ligne\n{{ commande_inconnue | valeur }}',
+      );
+      await File('cgv.txt').writeAsString('CGV');
+      app.variablesContrat['entreprise'] = 'Client modèle';
+      app.variablesContrat['date'] = '20/03/2026';
+      app.variablesContrat['versionContrat'] = 1;
+
+      await expectLater(
+        createPdfFromMarkdown(),
+        throwsA(
+          isA<PdfTemplateException>()
+              .having((error) => error.lineNumber, 'lineNumber', 2)
+              .having(
+                (error) => error.lineText,
+                'lineText',
+                contains('commande_inconnue'),
+              ),
+        ),
+      );
+    } finally {
+      Directory.current = originalCurrentDirectory;
+      await _deleteIfExists(tempDir);
+    }
+  });
 }
 
 Future<Directory> _createTempWorkspace(String name) async {

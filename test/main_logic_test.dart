@@ -19,7 +19,7 @@ void main() {
 
   group('Contract totals and identifiers', () {
     test(
-      'refreshMachineDerivedValues computes rounded hours and ceiled price from machine settings',
+      'refreshMachineDerivedValues computes rounded hours and rounds price to the nearest euro',
       () {
         final machine = Machine(
           minutesExpected: 95,
@@ -36,11 +36,10 @@ void main() {
     );
 
     test(
-      'recomputeContractTotalsFromMachines aggregates all machines and applies astreinte and TVA',
+      'recomputeContractTotalsFromMachines aggregates all machines and applies TVA',
       () {
         app.tauxHoraire = 100;
         app.customTva = 10;
-        app.montantAstreinte = 50;
         app.equipPicked.equipList = [
           Equipment(
             equipName: 'Chambre froide',
@@ -60,8 +59,8 @@ void main() {
 
         expect(app.hoursOfWorkNotifier.value, 6.0);
         expect(app.montantHTNotifier.value, 600);
-        expect(app.totalHTNotifier.value, 650);
-        expect(app.montantTTCNotifier.value, 715);
+        expect(app.totalHTNotifier.value, 600);
+        expect(app.montantTTCNotifier.value, 660);
         expect(
             app.equipPicked.equipList.first.machines.first.priceNotifier.value,
             400);
@@ -223,7 +222,6 @@ void main() {
           Equipment(equipName: 'A supprimer', machines: [Machine()]),
         ];
         app.tauxHoraire = 120;
-        app.montantAstreinte = 45;
         app.montantHT = 300;
         app.selectedCalendar = {
           'A supprimer': {

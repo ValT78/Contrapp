@@ -38,14 +38,29 @@ class Equipment extends Object {
   }
 
   factory Equipment.fromJson(Map<String, dynamic> json) {
+    final rawOperations = json['operations'];
+    final rawMachines = json['machines'];
+
     return Equipment(
-      equipName: json['equipName'],
-      operations: json['operations']
-          .map<Operation>((operation) => Operation.fromJson(operation))
-          .toList(),
-      machines: json['machines']
-          .map<Machine>((machine) => Machine.fromJson(machine))
-          .toList(),
+      equipName: json['equipName']?.toString() ?? '',
+      operations: rawOperations is List
+          ? rawOperations
+              .whereType<Map>()
+              .map(
+                (operation) =>
+                    Operation.fromJson(Map<String, dynamic>.from(operation)),
+              )
+              .toList()
+          : <Operation>[],
+      machines: rawMachines is List
+          ? rawMachines
+              .whereType<Map>()
+              .map(
+                (machine) =>
+                    Machine.fromJson(Map<String, dynamic>.from(machine)),
+              )
+              .toList()
+          : <Machine>[],
     );
   }
 

@@ -18,6 +18,14 @@ part 'pdf/pdf_template_context.dart';
 part 'pdf/pdf_template_parser.dart';
 part 'pdf/pdf_template_renderer.dart';
 
+/// Valide un modèle sans générer de document.
+///
+/// Cette entrée publique permet à l'éditeur de modèle et aux tests de partager
+/// exactement le même parseur que la génération PDF.
+void validatePdfTemplate(String markdownData) {
+  _parseTemplate(markdownData);
+}
+
 Future<void> createPdfFromMarkdown() async {
   try {
     final assets = await _loadPdfTemplateAssets();

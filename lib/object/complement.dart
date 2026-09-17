@@ -1,11 +1,13 @@
 double _readDouble(dynamic rawValue, {double defaultValue = 0.0}) {
   if (rawValue is num) {
-    return rawValue.toDouble();
+    return rawValue.toDouble().clamp(0, double.infinity).toDouble();
   }
 
   if (rawValue is String) {
     final normalized = rawValue.replaceAll(',', '.').trim();
-    return double.tryParse(normalized) ?? defaultValue;
+    return (double.tryParse(normalized) ?? defaultValue)
+        .clamp(0, double.infinity)
+        .toDouble();
   }
 
   return defaultValue;
@@ -99,11 +101,17 @@ class ContractComplement {
 class ComplementService {
   ComplementService({
     this.name = '',
-    this.priceHt = 0.0,
-  });
+    double priceHt = 0.0,
+  }) : _priceHt = priceHt.clamp(0, double.infinity).toDouble();
 
   String name;
-  double priceHt;
+  double _priceHt;
+
+  double get priceHt => _priceHt;
+
+  set priceHt(double value) {
+    _priceHt = value.clamp(0, double.infinity).toDouble();
+  }
 
   factory ComplementService.fromJson(dynamic json) {
     if (json is! Map) {
@@ -131,15 +139,37 @@ class ComplementService {
 class ComplementOption {
   ComplementOption({
     required this.title,
-    this.coefficient = 100.0,
-    this.actualSinglePriceTtc,
-    this.actualMonthlyPriceTtc,
-  });
+    double coefficient = 100.0,
+    double? actualSinglePriceTtc,
+    double? actualMonthlyPriceTtc,
+  })  : _coefficient = coefficient.clamp(0, double.infinity).toDouble(),
+        _actualSinglePriceTtc =
+            actualSinglePriceTtc?.clamp(0, double.infinity).toDouble(),
+        _actualMonthlyPriceTtc =
+            actualMonthlyPriceTtc?.clamp(0, double.infinity).toDouble();
 
   String title;
-  double coefficient;
-  double? actualSinglePriceTtc;
-  double? actualMonthlyPriceTtc;
+  double _coefficient;
+  double? _actualSinglePriceTtc;
+  double? _actualMonthlyPriceTtc;
+
+  double get coefficient => _coefficient;
+
+  set coefficient(double value) {
+    _coefficient = value.clamp(0, double.infinity).toDouble();
+  }
+
+  double? get actualSinglePriceTtc => _actualSinglePriceTtc;
+
+  set actualSinglePriceTtc(double? value) {
+    _actualSinglePriceTtc = value?.clamp(0, double.infinity).toDouble();
+  }
+
+  double? get actualMonthlyPriceTtc => _actualMonthlyPriceTtc;
+
+  set actualMonthlyPriceTtc(double? value) {
+    _actualMonthlyPriceTtc = value?.clamp(0, double.infinity).toDouble();
+  }
 
   factory ComplementOption.option1() {
     return ComplementOption(title: 'Essentiel', coefficient: 100.0);

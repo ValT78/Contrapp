@@ -92,6 +92,7 @@ class _TvaButtonState extends State<TvaButton>
                 width: fieldWidth,
                 initValue: customTva,
                 label: 'Taux TVA',
+                valueFormatter: formatDecimalNumber,
                 focusNode: _textFieldFocusNode,
                 controller: textFieldController,
               ),

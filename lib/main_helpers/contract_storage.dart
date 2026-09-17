@@ -150,24 +150,42 @@ Future<void> loadAppData() async {
     return;
   }
 
-  final jsonData = await targetFile.readAsString();
   try {
-    final Map<String, dynamic> data = jsonDecode(jsonData);
-    equipToPick.equipList.addAll(
-      List<Equipment>.from(
-        data['equipToPick'].map((equipment) => Equipment.fromJson(equipment)),
-      ),
-    );
-    if (data['oldContractPaths'] == null || data['oldContractPaths'].isEmpty) {
-      oldContractPaths = {};
-    } else {
-      oldContractPaths = Map<String, Map<String, String>>.from(
-        data['oldContractPaths'].map(
-          (key, value) => MapEntry(key, Map<String, String>.from(value)),
-        ),
-      );
+    final decoded = jsonDecode(await targetFile.readAsString());
+    if (decoded is! Map) {
+      return;
     }
-    equipInformations = List<String>.from(data['equipInformation'] ?? []);
+    final data = Map<String, dynamic>.from(decoded);
+    final rawEquipments = data['equipToPick'];
+    final loadedEquipments = rawEquipments is List
+        ? rawEquipments
+            .whereType<Map>()
+            .map(
+              (equipment) =>
+                  Equipment.fromJson(Map<String, dynamic>.from(equipment)),
+            )
+            .toList()
+        : <Equipment>[];
+
+    final loadedHistory = <String, Map<String, String>>{};
+    final rawHistory = data['oldContractPaths'];
+    if (rawHistory is Map) {
+      for (final entry in rawHistory.entries) {
+        if (entry.value is! Map) continue;
+        loadedHistory[entry.key.toString()] = (entry.value as Map).map(
+          (key, value) => MapEntry(key.toString(), value.toString()),
+        );
+      }
+    }
+
+    final rawInformations = data['equipInformation'];
+    final loadedInformations = rawInformations is List
+        ? rawInformations.map((value) => value.toString()).toList()
+        : <String>[];
+
+    equipToPick.equipList = loadedEquipments;
+    oldContractPaths = loadedHistory;
+    equipInformations = loadedInformations;
     contractorAddresses = loadContractorAddresses(data);
     ensureContractorAddressSelection();
     contractDurations = loadContractDurations(data);
@@ -185,6 +203,7 @@ Future<bool> saveContract() async {
   // sérialisation évite d'enregistrer des entrées devenues orphelines.
   syncContractCalendarWithSelectedEquipments();
   variablesContrat['equipPicked'] = equipPicked.equipList;
+  removeLegacyOnCallData();
 
   final jsonData = jsonEncode(variablesContrat);
   final fileName = generateNomFichier();
@@ -326,6 +345,7 @@ File? findRootCgvFile() {
 // Le `.contrapp` ne contient que la configuration réutilisable de l'application,
 // distincte des données du contrat enregistrées dans un `.cntrt`.
 Future<void> modifyApp() async {
+  trimRecentContractHistoric();
   final data = <String, dynamic>{
     'equipToPick': equipToPick.equipList.map((e) => e.toJson()).toList(),
     'oldContractPaths': oldContractPaths,
@@ -341,7 +361,8 @@ Future<void> modifyApp() async {
 
 File? _findContrappFile() {
   final projectDir = Directory.current;
-  final files = projectDir.listSync(recursive: false);
+  final files = projectDir.listSync(recursive: false)
+    ..sort((a, b) => a.path.compareTo(b.path));
 
   for (final file in files) {
     if (file is File && file.path.endsWith('.contrapp')) {

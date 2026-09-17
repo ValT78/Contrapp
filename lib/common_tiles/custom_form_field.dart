@@ -178,11 +178,15 @@ class FormFieldState<T> extends State<CustomFormField<T>> {
   void _whenFieldChanged(String value) {
     if (T == int) {
       int? parsedValue = int.tryParse(value);
-      widget.onChanged((parsedValue ?? 0) as T);
+      widget.onChanged(
+        ((parsedValue ?? 0).clamp(0, 1 << 31).toInt()) as T,
+      );
     } else if (T == double) {
       final normalizedValue = value.replaceAll(',', '.').trim();
       double? parsedValue = double.tryParse(normalizedValue);
-      widget.onChanged((parsedValue ?? 0.0) as T);
+      widget.onChanged(
+        ((parsedValue ?? 0.0).clamp(0, double.infinity).toDouble()) as T,
+      );
     } else {
       widget.onChanged(value as T);
     }

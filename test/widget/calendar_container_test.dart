@@ -147,6 +147,77 @@ void main() {
         expect(find.text('2'), findsOneWidget);
       },
     );
+
+    testWidgets(
+      'equipment expected visits use the maximum machine frequency',
+      (tester) async {
+        _useLargeSurface(tester);
+        app.equipPicked.equipList = [
+          Equipment(
+            equipName: 'Centrale',
+            machines: [
+              Machine(visitsPerYear: 2),
+              Machine(visitsPerYear: 6),
+              Machine(visitsPerYear: 4),
+            ],
+          ),
+        ];
+
+        await tester.pumpWidget(_buildTestApp(const CalendarContainer()));
+        await tester.pump();
+
+        expect(find.text('0 / 6'), findsOneWidget);
+      },
+    );
+
+    testWidgets(
+      'operation month selection is independent from equipment selection',
+      (tester) async {
+        _useLargeSurface(tester);
+        app.equipPicked.equipList = [
+          _buildEquipment(
+            'Centrale',
+            visitsPerYear: 2,
+            operations: ['Entretien'],
+          ),
+        ];
+
+        await tester.pumpWidget(_buildTestApp(const CalendarContainer()));
+        await tester.pump();
+        await tester.tap(find.byIcon(Icons.expand_more));
+        await tester.pump();
+
+        final operationRow = find.ancestor(
+          of: find.text('Entretien'),
+          matching: find.byWidgetPredicate(
+            (widget) => widget is Row && widget.children.length == 14,
+          ),
+        );
+        final januaryCell = find
+            .descendant(
+              of: operationRow,
+              matching: find.byWidgetPredicate(
+                (widget) => widget is SizedBox && widget.child is Material,
+              ),
+            )
+            .first;
+        await tester.tap(januaryCell);
+        await tester.pump();
+
+        expect(
+          getOperationMonthSelection(
+            app.selectedCalendar,
+            'Centrale',
+            'Entretien',
+          )['Jan'],
+          isTrue,
+        );
+        expect(
+          getEquipmentMonthSelection(app.selectedCalendar, 'Centrale')['Jan'],
+          isFalse,
+        );
+      },
+    );
   });
 }
 
@@ -177,19 +248,23 @@ Equipment _buildEquipment(
 }
 
 Finder _findMonthCellForTotal(String totalText, {required int monthIndex}) {
-  final dataRow = find.ancestor(
-    of: find.text(totalText),
-    matching: find.byWidgetPredicate(
-      (widget) => widget is Row && widget.children.length == 14,
-    ),
-  ).first;
+  final dataRow = find
+      .ancestor(
+        of: find.text(totalText),
+        matching: find.byWidgetPredicate(
+          (widget) => widget is Row && widget.children.length == 14,
+        ),
+      )
+      .first;
 
-  return find.descendant(
-    of: dataRow,
-    matching: find.byWidgetPredicate(
-      (widget) => widget is SizedBox && widget.child is Material,
-    ),
-  ).at(monthIndex);
+  return find
+      .descendant(
+        of: dataRow,
+        matching: find.byWidgetPredicate(
+          (widget) => widget is SizedBox && widget.child is Material,
+        ),
+      )
+      .at(monthIndex);
 }
 
 void _useLargeSurface(WidgetTester tester) {

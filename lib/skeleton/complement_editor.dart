@@ -106,7 +106,7 @@ class _ComplementEditorState extends State<ComplementEditor> {
               label: 'Taux horaire',
               hintText: '0',
               valueFormatter: (currentValue) {
-                return formatEuroAmount(currentValue);
+                return formatDecimalNumber(currentValue);
               },
               onChanged: (value) {
                 tauxHoraire = value;
@@ -330,7 +330,7 @@ class _ComplementEditorState extends State<ComplementEditor> {
             label: 'Prix HT',
             hintText: '0',
             valueFormatter: (currentValue) {
-              return formatEuroAmount(currentValue);
+              return formatDecimalNumber(currentValue);
             },
             onChanged: (value) {
               service.priceHt = value;
@@ -409,9 +409,11 @@ class _ComplementOptionCard extends StatelessWidget {
             textSize: 24,
             keyboardType: const TextInputType.numberWithOptions(decimal: true),
             initValue: option.coefficient,
-            label: optionIndex == 1 ? 'Coeff x1 -> x12 (%)' : 'Coeff Option ${optionIndex-1} -> $optionIndex (%)',
+            label: optionIndex == 1
+                ? 'Coeff x1 -> x12 (%)'
+                : 'Coeff Option 1 -> $optionIndex (%)',
             hintText: '100',
-            valueFormatter: formatEuroAmount,
+            valueFormatter: formatDecimalNumber,
             onChanged: (value) {
               option.coefficient = value;
               recomputeContractPriceTotals();

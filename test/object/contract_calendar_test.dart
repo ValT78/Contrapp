@@ -156,6 +156,60 @@ void main() {
         );
       },
     );
+
+    test('calendar months keep the contractual French order', () {
+      expect(calendarMonths, [
+        'Jan',
+        'Fév',
+        'Mar',
+        'Avr',
+        'Mai',
+        'Jui',
+        'Jul',
+        'Aoû',
+        'Sep',
+        'Oct',
+        'Nov',
+        'Déc',
+      ]);
+    });
+
+    test('only the boolean true value selects a persisted month', () {
+      final equipments = [_buildEquipment('Centrale')];
+
+      final normalized = normalizeSelectedCalendar({
+        'Centrale': {
+          'Jan': 1,
+          'Fév': 'true',
+          'Mar': true,
+          'Avr': false,
+        },
+      }, equipments);
+      final months = getEquipmentMonthSelection(normalized, 'Centrale');
+
+      expect(months['Jan'], isFalse);
+      expect(months['Fév'], isFalse);
+      expect(months['Mar'], isTrue);
+      expect(months['Avr'], isFalse);
+    });
+
+    test('sync mutates the supplied map instead of replacing its reference',
+        () {
+      final calendar = <String, EquipmentCalendarData>{
+        'Ancien': {'Jan': true},
+      };
+      final originalReference = calendar;
+
+      syncSelectedCalendarWithEquipments(
+        calendar,
+        [
+          _buildEquipment('Nouveau', operations: ['Entretien'])
+        ],
+      );
+
+      expect(identical(calendar, originalReference), isTrue);
+      expect(calendar.keys, ['Nouveau']);
+    });
   });
 }
 

@@ -30,7 +30,14 @@ Map<String, dynamic> variablesContrat = resetVariablesContrat();
 
 double _readContractDouble(dynamic rawValue, {double fallback = 0.0}) {
   if (rawValue is num) {
-    return rawValue.toDouble();
+    return rawValue.toDouble().clamp(0, double.infinity).toDouble();
+  }
+
+  if (rawValue is String) {
+    final parsed = double.tryParse(rawValue.replaceAll(',', '.').trim());
+    if (parsed != null) {
+      return parsed.clamp(0, double.infinity).toDouble();
+    }
   }
 
   return fallback;
@@ -48,8 +55,9 @@ double get tauxHoraire {
 }
 
 set tauxHoraire(double value) {
-  variablesContrat['tauxHoraire'] = value;
-  tauxHoraireNotifier.value = value;
+  final normalizedValue = value.clamp(0, double.infinity).toDouble();
+  variablesContrat['tauxHoraire'] = normalizedValue;
+  tauxHoraireNotifier.value = normalizedValue;
 }
 
 double get montantHT {
@@ -57,23 +65,16 @@ double get montantHT {
 }
 
 set montantHT(double value) {
-  variablesContrat['montantHT'] = value;
-  montantHTNotifier.value = value.ceil();
-  recomputeContractPriceTotals();
-}
-
-double get montantAstreinte {
-  return _readContractDouble(variablesContrat['montantAstreinte']);
-}
-
-set montantAstreinte(double value) {
-  variablesContrat['montantAstreinte'] = value;
+  final normalizedValue = value.clamp(0, double.infinity).toDouble();
+  variablesContrat['montantHT'] = normalizedValue;
+  montantHTNotifier.value = normalizedValue.round();
   recomputeContractPriceTotals();
 }
 
 set totalHT(double value) {
-  totalHTNotifier.value = value.ceil();
-  variablesContrat['totalHT'] = value;
+  final normalizedValue = value.clamp(0, double.infinity).toDouble();
+  totalHTNotifier.value = normalizedValue.round();
+  variablesContrat['totalHT'] = normalizedValue;
 }
 
 double get totalHT {
@@ -85,13 +86,14 @@ double get customTva {
 }
 
 set customTva(double value) {
-  variablesContrat['customTva'] = value;
+  variablesContrat['customTva'] = value.clamp(0, double.infinity).toDouble();
   recomputeContractPriceTotals();
 }
 
 set montantTTC(double value) {
-  montantTTCNotifier.value = value.ceil();
-  variablesContrat['montantTTC'] = value;
+  final normalizedValue = value.clamp(0, double.infinity).toDouble();
+  montantTTCNotifier.value = normalizedValue.round();
+  variablesContrat['montantTTC'] = normalizedValue;
 }
 
 double get montantTTC {
@@ -247,7 +249,7 @@ double get complementServicesTotalHt {
 }
 
 double get complementBaseTotalHt {
-  return _roundPrice(montantHT + montantAstreinte + complementServicesTotalHt);
+  return _roundPrice(montantHT + complementServicesTotalHt);
 }
 
 double get complementBaseTotalTtc {
@@ -295,12 +297,24 @@ void recomputeContractPriceTotals() {
 }
 
 String formatEuroAmount(double value) {
-  final roundedValue = _roundPrice(value);
-  if (roundedValue == roundedValue.roundToDouble()) {
-    return roundedValue.toInt().toString();
+  return value.clamp(0, double.infinity).round().toString();
+}
+
+String formatDecimalNumber(double value) {
+  final normalizedValue = value.clamp(0, double.infinity).toDouble();
+  if (normalizedValue == normalizedValue.roundToDouble()) {
+    return normalizedValue.toInt().toString();
   }
 
-  return roundedValue.toStringAsFixed(2).replaceAll('.', ',');
+  return normalizedValue.toString().replaceAll('.', ',');
+}
+
+// Les anciens contrats peuvent encore contenir ces propriétés. Elles sont
+// ignorées puis retirées en mémoire afin de ne pas les réenregistrer.
+void removeLegacyOnCallData() {
+  variablesContrat
+    ..remove('hasAstreinte')
+    ..remove('montantAstreinte');
 }
 
 String _initialContractorAddressSelection() {
@@ -337,9 +351,7 @@ Map<String, dynamic> resetVariablesContrat() {
     'montantTTC': 0.0,
     'totalHT': 0.0,
     'customTva': 20.0,
-    'hasAstreinte': false,
     'hasCustomTva': false,
-    'montantAstreinte': 0.0,
     'tauxHoraire': 0.0,
     'selectedCalendar': <String, Map<String, dynamic>>{},
   };

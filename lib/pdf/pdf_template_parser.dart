@@ -15,8 +15,6 @@ enum _TemplateCommandType {
   calendar,
   annexText,
   imageList,
-  astreinteText,
-  astreintePrice,
   complementPricing,
   twoColumns,
   boxes,
@@ -98,11 +96,6 @@ const Map<String, _TemplateCommandType> _commandAliases = {
   'attachlist': _TemplateCommandType.imageList,
   'piecejointe': _TemplateCommandType.imageList,
   'piecesjointes': _TemplateCommandType.imageList,
-  'astreintetexte': _TemplateCommandType.astreinteText,
-  'texteastreinte': _TemplateCommandType.astreinteText,
-  'astreinteprice': _TemplateCommandType.astreintePrice,
-  'astreinteprix': _TemplateCommandType.astreintePrice,
-  'prixastreinte': _TemplateCommandType.astreintePrice,
   'complementpricing': _TemplateCommandType.complementPricing,
   'complementprix': _TemplateCommandType.complementPricing,
   'tarifscomplement': _TemplateCommandType.complementPricing,
@@ -186,8 +179,6 @@ const List<String> _supportedVariables = [
   'calendar',
   'annexeTexte',
   'imageList',
-  'hasAstreinte',
-  'astreintePrice',
   'complementPricing',
   'twoColumns',
   'boxes',
@@ -521,46 +512,6 @@ _TemplateCommand _buildCommand(
       return _TemplateCommand(
         type: type,
         arguments: <String>[arguments.first],
-        lineNumber: lineNumber,
-        sourceLine: lineText,
-      );
-    case _TemplateCommandType.astreinteText:
-      if (arguments.length < 2 ||
-          arguments[0].isEmpty ||
-          arguments[1].isEmpty) {
-        throw PdfTemplateException(
-          'Template PDF : ligne $lineNumber - la commande astreinte_texte attend 2 textes : {{ astreinte_texte | texte si oui | texte si non }}.',
-          lineNumber: lineNumber,
-          lineText: lineText,
-          suggestions: const <String>[
-            'Gardez deux textes séparés par le caractère "|".',
-            'Le premier texte est affiché si l\'astreinte est choisie, le second sinon.',
-          ],
-        );
-      }
-      _validateTextArguments(arguments.take(2).toList(), lineNumber, lineText);
-      return _TemplateCommand(
-        type: type,
-        arguments: arguments.take(2).toList(),
-        lineNumber: lineNumber,
-        sourceLine: lineText,
-      );
-    case _TemplateCommandType.astreintePrice:
-      if (arguments.isEmpty || arguments.first.isEmpty) {
-        throw PdfTemplateException(
-          'Template PDF : ligne $lineNumber - la commande astreinte_prix attend 1 libellé : {{ astreinte_prix | Supplément astreinte }}.',
-          lineNumber: lineNumber,
-          lineText: lineText,
-          suggestions: const <String>[
-            'Ajoutez le libellé qui doit apparaître avant le prix.',
-            'Exemple correct : {{ astreinte_prix | Supplément astreinte }}',
-          ],
-        );
-      }
-      _validateTextArguments([arguments.first], lineNumber, lineText);
-      return _TemplateCommand(
-        type: type,
-        arguments: [arguments.first],
         lineNumber: lineNumber,
         sourceLine: lineText,
       );

@@ -5,8 +5,12 @@ class Operation extends Object {
   int visits;
   bool defaultSelected;
 
-  Operation(
-     {required String operationName, this.visits = 1, this.defaultSelected = false}): operationNameNotifier = ValueNotifier<String>(operationName);
+  Operation({
+    required String operationName,
+    int visits = 1,
+    this.defaultSelected = false,
+  })  : operationNameNotifier = ValueNotifier<String>(operationName),
+        visits = visits.clamp(0, 1 << 31).toInt();
 
   Map<String, dynamic> toJson() {
     return {
@@ -18,9 +22,9 @@ class Operation extends Object {
 
   factory Operation.fromJson(Map<String, dynamic> json) {
     return Operation(
-      operationName: json['operationName'],
-      visits: json['visits'],
-      defaultSelected: json['defaultSelected'],
+      operationName: json['operationName']?.toString() ?? '',
+      visits: _readNonNegativeInt(json['visits'], fallback: 1),
+      defaultSelected: json['defaultSelected'] == true,
     );
   }
 
@@ -31,4 +35,9 @@ class Operation extends Object {
       defaultSelected: defaultSelected,
     );
   }
+}
+
+int _readNonNegativeInt(dynamic value, {int fallback = 0}) {
+  final parsed = value is num ? value.toInt() : int.tryParse('$value');
+  return (parsed ?? fallback).clamp(0, 1 << 31).toInt();
 }

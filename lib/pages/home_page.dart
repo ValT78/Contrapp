@@ -182,11 +182,44 @@ class HomePage extends StatelessWidget {
       }
     }
 
-    if (contractJsonData != null) {
-      Map<String, dynamic> data = jsonDecode(contractJsonData);
-      resetAppData();
+    if (contractJsonData == null) {
+      return false;
+    }
 
-      variablesContrat = data;
+    try {
+      final decoded = jsonDecode(contractJsonData);
+      if (decoded is! Map) {
+        return false;
+      }
+
+      final data = Map<String, dynamic>.from(decoded);
+      final rawEquipments = data['equipPicked'];
+      final loadedEquipments = rawEquipments is List
+          ? rawEquipments
+              .whereType<Map>()
+              .map(
+                (equipment) =>
+                    Equipment.fromJson(Map<String, dynamic>.from(equipment)),
+              )
+              .toList()
+          : <Equipment>[];
+
+      // On prépare toutes les données avant de remplacer le contrat courant :
+      // un fichier illisible ne doit jamais effacer le travail en cours.
+      final normalizedVariables = resetVariablesContrat()..addAll(data);
+      if (!data.containsKey('imageList') && data.containsKey('attachList')) {
+        normalizedVariables['imageList'] = data['attachList'];
+      }
+      final rawVersion = normalizedVariables['versionContrat'];
+      final parsedVersion = rawVersion is num
+          ? rawVersion.toInt()
+          : int.tryParse(rawVersion?.toString() ?? '');
+      normalizedVariables['versionContrat'] =
+          (parsedVersion ?? 1).clamp(0, 1 << 31).toInt() + 1;
+
+      resetAppData();
+      variablesContrat = normalizedVariables;
+      removeLegacyOnCallData();
       ensureContractorAddressSelection();
       ensureContractDurationSelection();
       ensureContractSignerSelection();
@@ -194,22 +227,29 @@ class HomePage extends StatelessWidget {
       ensureContractComplementStructure();
       ensureImageListStructure();
 
-      equipPicked.equipList = (List<Equipment>.from(
-          data['equipPicked'].map((e) => Equipment.fromJson(e))));
+      equipPicked.equipList = loadedEquipments;
+      tauxHoraire = tauxHoraire;
+      customTva = customTva;
 
       // On vérifie la structure du calendrier, et ajoute les champs manquants si nécessaire
       selectedCalendar = normalizeSelectedCalendar(
         data['selectedCalendar'],
         equipPicked.equipList,
       );
-      variablesContrat['versionContrat']++;
       recomputeContractTotalsFromMachines();
       if (contractPath != null) {
         addContractToHistoric(generateNomFichier(), contractPath);
         await modifyApp();
       }
       return true;
-    } else {
+    } catch (_) {
+      if (context != null && context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Le fichier de contrat est illisible.'),
+          ),
+        );
+      }
       return false;
     }
   }

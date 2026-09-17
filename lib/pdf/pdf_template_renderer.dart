@@ -97,9 +97,6 @@ bool _templatePageHasVisibleContent(List<_TemplateLine> lines) {
       case _TemplateCommandType.imageList:
         if (imageList.isNotEmpty) return true;
         break;
-      case _TemplateCommandType.astreintePrice:
-        if (variablesContrat['hasAstreinte'] == true) return true;
-        break;
       case _TemplateCommandType.calendar:
         if (selectedCalendar.isNotEmpty) return true;
         break;
@@ -120,7 +117,6 @@ bool _templatePageHasVisibleContent(List<_TemplateLine> lines) {
       case _TemplateCommandType.offerPricing:
       case _TemplateCommandType.offerNote:
       case _TemplateCommandType.offerTerms:
-      case _TemplateCommandType.astreinteText:
       case _TemplateCommandType.complementPricing:
       case _TemplateCommandType.twoColumns:
       case _TemplateCommandType.boxes:
@@ -307,50 +303,6 @@ List<pw.Widget> _buildCommandWidgets(
       }
 
       return widgets;
-    case _TemplateCommandType.astreinteText:
-      final astreinteTexte = variablesContrat['hasAstreinte']
-          ? _insertInformation(
-              command.arguments[0],
-              command.lineNumber,
-              lineText: command.sourceLine,
-            )
-          : _insertInformation(
-              command.arguments[1],
-              command.lineNumber,
-              lineText: command.sourceLine,
-            );
-      return [
-        _buildBulletRow(astreinteTexte, styles.classic),
-      ];
-    case _TemplateCommandType.astreintePrice:
-      if (!variablesContrat['hasAstreinte']) {
-        return [pw.Container()];
-      }
-
-      return [
-        pw.Padding(
-          padding: const pw.EdgeInsets.only(left: 20),
-          child: pw.Row(
-            children: [
-              pw.Text(
-                _insertInformation(
-                  command.arguments.first,
-                  command.lineNumber,
-                  lineText: command.sourceLine,
-                ),
-                style: styles.bold,
-              ),
-              pw.Spacer(),
-              variablesContrat['montantAstreinte'] == 0.0
-                  ? pw.Text('Offerte', style: styles.bold)
-                  : pw.Text(
-                      '${(variablesContrat['montantAstreinte'] as double).toInt()} €',
-                      style: styles.bold,
-                    ),
-            ],
-          ),
-        ),
-      ];
     case _TemplateCommandType.complementPricing:
       return _buildComplementPricingWidgets(styles);
     case _TemplateCommandType.calendar:
@@ -863,19 +815,6 @@ List<pw.Widget> _buildComplementPricingWidgets(_PdfTemplateStyles styles) {
     ),
   ];
 
-  if (variablesContrat['hasAstreinte'] == true) {
-    widgets.add(
-      _buildPriceRow(
-        'Astreinte HT',
-        montantAstreinte == 0
-            ? 'Offerte'
-            : '${formatEuroAmount(montantAstreinte)} €',
-        styles.classic,
-        styles.bold,
-      ),
-    );
-  }
-
   for (final service in contractComplement.displayableServices) {
     final label =
         service.name.trim().isNotEmpty ? service.name.trim() : 'Prestation';
@@ -905,7 +844,7 @@ List<pw.Widget> _buildComplementPricingWidgets(_PdfTemplateStyles styles) {
   );
   widgets.add(
     _buildPriceRow(
-      'Total de base TTC (TVA: ${formatEuroAmount(customTva)}%)',
+      'Total de base TTC (TVA: ${formatDecimalNumber(customTva)}%)',
       '${formatEuroAmount(calculateOptionTheoreticalSingleTtc(1))} €',
       styles.bold,
       styles.bold,
@@ -1172,40 +1111,10 @@ pw.Widget _buildOfferComparisonTable(_PdfTemplateStyles styles) {
         ],
       ),
       _buildComparisonRow(
-        height: 59,
-        styles: styles,
-        label: _buildCenteredLines([
-          _offerLine('Accès astreinte', styles, bold: true),
-          _offerLine('(24h/24 & 7j/7)', styles, bold: true),
-        ]),
-        offers: [
-          _buildOfferFeature(
-            styles,
-            checked: true,
-            lines: [
-              _offerLine('Taux horaire classique', styles),
-              _offerLine('majoré de 100% + frais de', styles, bold: true),
-              _offerLine('déplacement', styles),
-            ],
-          ),
-          for (int i = 0; i < 2; i++)
-            _buildOfferFeature(
-              styles,
-              checked: true,
-              lines: [
-                _offerLine('Tarif préférentiel :', styles, bold: true),
-                _offerLine('taux horaire classique +', styles),
-                _offerLine('frais de déplacement', styles),
-              ],
-            ),
-        ],
-      ),
-      _buildComparisonRow(
         height: 55,
         styles: styles,
         label: _buildCenteredLines([
           _offerLine('Délai d’intervention', styles, bold: true),
-          _offerLine('(hors astreinte)', styles, bold: true),
           _offerLine('Du lundi au vendredi', styles),
           _offerLine('de 7h30 à 17h30', styles),
         ]),

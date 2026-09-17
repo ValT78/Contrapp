@@ -10,15 +10,16 @@ class Machine extends Object {
 
   final ValueNotifier<double> hoursExpectedNotifier = ValueNotifier<double>(0);
 
-  Machine({ 
+  Machine({
     String information = "",
     String marque = "",
-    this.visitsPerYear = 1, 
-    this.minutesExpected = 0, 
-    this.number = 1,
-  }): 
-  information = ValueNotifier<String>(information);
-
+    int visitsPerYear = 1,
+    int minutesExpected = 0,
+    int number = 1,
+  })  : information = ValueNotifier<String>(information),
+        visitsPerYear = visitsPerYear.clamp(0, 1 << 31).toInt(),
+        minutesExpected = minutesExpected.clamp(0, 1 << 31).toInt(),
+        number = number.clamp(0, 1 << 31).toInt();
 
   Map<String, dynamic> toJson() {
     return {
@@ -31,10 +32,10 @@ class Machine extends Object {
 
   factory Machine.fromJson(Map<String, dynamic> json) {
     return Machine(
-      information: json['information'],
-      visitsPerYear: json['visitsPerYear'],
-      minutesExpected: json['minutesExpected'],
-      number: json['number'],
+      information: json['information']?.toString() ?? '',
+      visitsPerYear: _readNonNegativeInt(json['visitsPerYear'], fallback: 1),
+      minutesExpected: _readNonNegativeInt(json['minutesExpected']),
+      number: _readNonNegativeInt(json['number'], fallback: 1),
     );
   }
 
@@ -46,5 +47,9 @@ class Machine extends Object {
       number: number,
     );
   }
+}
 
+int _readNonNegativeInt(dynamic value, {int fallback = 0}) {
+  final parsed = value is num ? value.toInt() : int.tryParse('$value');
+  return (parsed ?? fallback).clamp(0, 1 << 31).toInt();
 }

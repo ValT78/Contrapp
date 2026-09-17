@@ -11,7 +11,7 @@ void refreshMachineDerivedValues(Machine machine) {
     machine.minutesExpected * machine.number * machine.visitsPerYear / 60,
   );
   machine.hoursExpectedNotifier.value = hours;
-  machine.priceNotifier.value = (hours * tauxHoraire).ceil();
+  machine.priceNotifier.value = (hours * tauxHoraire).round();
 }
 
 void recomputeContractTotalsFromMachines() {
@@ -47,13 +47,13 @@ void updateMachineAndContractTotals(
   final previousPrice = machine.priceNotifier.value;
 
   if (number != null) {
-    machine.number = number;
+    machine.number = number.clamp(0, 1 << 31).toInt();
   }
   if (visitsPerYear != null) {
-    machine.visitsPerYear = visitsPerYear;
+    machine.visitsPerYear = visitsPerYear.clamp(0, 1 << 31).toInt();
   }
   if (minutesExpected != null) {
-    machine.minutesExpected = minutesExpected;
+    machine.minutesExpected = minutesExpected.clamp(0, 1 << 31).toInt();
   }
 
   refreshMachineDerivedValues(machine);

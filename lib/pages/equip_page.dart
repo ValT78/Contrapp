@@ -66,6 +66,7 @@ class EquipPage extends StatelessWidget {
                                 },
                                 initValue: tauxHoraire,
                                 label: "Taux Horaire",
+                                valueFormatter: formatDecimalNumber,
                               ),
                               Container(
                                 margin:

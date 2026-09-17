@@ -97,5 +97,59 @@ void main() {
         );
       },
     );
+
+    test('copyWithName keeps all content and creates a deep copy', () {
+      final original = Equipment(
+        equipName: 'Centrale',
+        operations: [
+          Operation(
+            operationName: 'Option non sélectionnée',
+            defaultSelected: false,
+          ),
+        ],
+        machines: [Machine(information: 'Source')],
+      );
+
+      final copy = original.copyWithName('Centrale secondaire');
+      copy.operationsNotifier.value.single.operationNameNotifier.value =
+          'Copie';
+      copy.machines.single.information.value = 'Machine copiée';
+
+      expect(copy.equipName, 'Centrale secondaire');
+      expect(copy.operationsNotifier.value, hasLength(1));
+      expect(
+        original.operationsNotifier.value.single.operationNameNotifier.value,
+        'Option non sélectionnée',
+      );
+      expect(original.machines.single.information.value, 'Source');
+    });
+
+    test('legacy or invalid model values are normalized safely', () {
+      final machine = Machine.fromJson({
+        'information': null,
+        'number': '-2',
+        'visitsPerYear': '4',
+        'minutesExpected': null,
+      });
+      final operation = Operation.fromJson({
+        'operationName': 42,
+        'visits': -3,
+        'defaultSelected': 'true',
+      });
+      final equipment = Equipment.fromJson({
+        'equipName': '  Centrale\r  ',
+      });
+
+      expect(machine.information.value, '');
+      expect(machine.number, 0);
+      expect(machine.visitsPerYear, 4);
+      expect(machine.minutesExpected, 0);
+      expect(operation.operationNameNotifier.value, '42');
+      expect(operation.visits, 0);
+      expect(operation.defaultSelected, isFalse);
+      expect(equipment.equipName, 'Centrale');
+      expect(equipment.operationsNotifier.value, isEmpty);
+      expect(equipment.machines, isEmpty);
+    });
   });
 }
