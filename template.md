@@ -1,5 +1,5 @@
 {{ marque_couverture | FROID &<br>CLIMATISATION | CONTRAT PRO }}
-{{ titre_couverture | CONTRAT DE MAINTENANCE | N°SAV{{ numeroContrat }} }}
+{{ titre_couverture | CONTRAT DE MAINTENANCE | N°SAV{{ numeroContrat }}<br>Date du contrat : {{ date }} }}
 {{ deux_cadres | Entre<br>**Ets PICQUETTE**<br>**{{ adressePrestataire }}**<br><br>ci-après désigné : Ets PICQUETTE | et<br>**{{ entreprise }}**<br>**{{ adresse1 }}**<br>**{{ adresse2 }}**<br>ci-après désigné : le client }}
 
 ## Concernant Installation frigorifique
@@ -36,6 +36,8 @@ Dans le cadre de l’intervention d’entretien, si une défectuosité est repé
 
 {{ saut_de_page }}
 
+{{ tarifs_complement }}
+
 {{ annexe_texte }}
 
 {{ pieces_jointes }}
@@ -48,7 +50,7 @@ Dans le cadre de l’intervention d’entretien, si une défectuosité est repé
 | Prestations | Picquette Essentiel | Picquette Priorité | Picquette Performance |
 | --- | --- | --- | --- |
 | **Délai d’intervention**<br>Du lundi au vendredi<br>de 7h30 à 17h30 | :inclus:<br>Aucune garantie<br>contractuelle de délai | :inclus:<br>**Garantie sous**<br>**48 heures*** | :inclus:<br>**Garantie sous**<br>**24 heures*** |
-| **Portail client :**<br>suivi, factures et<br>rapports d’intervention | :non_inclus: | :inclufffs:<br>**Accès complet**<br>**portail client** | :inclus:<br>**Accès complet**<br>**portail client** |
+| **Portail client :**<br>suivi, factures et<br>rapports d’intervention | :non_inclus: | :inclus:<br>**Accès complet**<br>**portail client** | :inclus:<br>**Accès complet**<br>**portail client** |
 | **Priorisation des**<br>**demandes générales**<br>(Devis, documents,<br>infos...) | :non_inclus: | :inclus:<br>**Prioritaire** | :inclus:<br>**Prioritaire** |
 | **Technicien**<br>**référent dédié** | :non_inclus: | :non_inclus: | :vide:<br>**Amélioration du suivi**<br>des installations<br>(assistance et technique) |
 | **Réunion annuelle**<br>de suivi en<br>visioconférence | :non_inclus: | :non_inclus: | :inclus: |
@@ -63,4 +65,4 @@ Dans le cadre de l’intervention d’entretien, si une défectuosité est repé
 
 {{ conditions_offres | **Durée du contrat :** {{ dureeContrat }}. **Périodicité :** Suivre le « Calendrier prévisionnel des visites ». }}
 
-{{ deux_cadres | Signature<br>**Ets PICQUETTE** | Signature<br>**CLIENT** }}
+{{ signatures }}

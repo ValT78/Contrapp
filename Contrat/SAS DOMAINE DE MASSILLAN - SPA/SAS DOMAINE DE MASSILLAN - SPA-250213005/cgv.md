@@ -38,8 +38,6 @@ Le Prestataire s’engage à effectuer les visites de maintenance selon le « Ca
 
 Le Prestataire s'engage à intervenir ou à faire intervenir sur les installations frigorifiques dans un délai de 12 heures ouvrées (de 8H à 12H et de 14H à 18H hors weekend et jours fériés) suivant l'appel téléphonique. Ainsi, pour un appel reçu avant 10h, l'intervention aura lieu au plus tard en fin d'après-midi et pour un appel reçu après 16h, au plus tard le lendemain matin.
 
-Dans l'éventualité où le Client souscrit l'option astreinte, le Prestataire s'engage à intervenir sur les installations frigorifiques dans les 6 heures ouvrées pour le froid positif et 4 heures pour le froid négatif et ce 24h/24 et 7jours/7.
-
 Les frais de main-d'œuvre et de transport provoqués par ces dépannages ne sont pas compris dans le présent contrat.
 
 Les opérations de dépannage se feront sous réserve de la possibilité d'accès aux installations concernées par le personnel du Prestataire. Si l'installation n'a fait l'objet d'aucune intervention extérieure au Prestataire, les interventions de dépannage des installations neuves ou matériel nouveau (réalisés par le Prestataire), sont couverts par la garantie pendant la première année sous réserve qu'un contrat de maintenance ait été souscrit.

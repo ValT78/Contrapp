@@ -3,7 +3,7 @@ import 'package:flutter/services.dart';
 
 const _templateExample =
     '''{{ marque_couverture | FROID &<br>CLIMATISATION | CONTRAT PRO }}
-{{ titre_couverture | CONTRAT DE MAINTENANCE | N°SAV{{ numeroContrat }} }}
+{{ titre_couverture | CONTRAT DE MAINTENANCE | N°SAV{{ numeroContrat }}<br>Date du contrat : {{ date }} }}
 {{ tableau_offres }}
 | Prestations | Offre 1 | Offre 2 | Offre 3 |
 | --- | --- | --- | --- |
@@ -11,7 +11,7 @@ const _templateExample =
 {{ /tableau_offres }}
 {{ note_offres | * Note affichée en petit sous le tableau. }}
 {{ conditions_offres | **Durée :** {{ dureeContrat }}. }}
-{{ deux_cadres | Signature<br>**Ets PICQUETTE** | Signature<br>**CLIENT** }}''';
+{{ signatures }}''';
 
 Future<void> showPdfTemplateHelpDialog(BuildContext context) async {
   await showDialog<void>(

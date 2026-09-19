@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:contrapp/create_pdf.dart';
 import 'package:contrapp/main.dart' as app;
+import 'package:contrapp/object/complement.dart';
 import 'package:contrapp/object/contract_calendar.dart';
 import 'package:contrapp/object/equipment.dart';
 import 'package:contrapp/object/machine.dart';
@@ -46,6 +47,11 @@ void main() {
         app.customTva = 20;
         app.tauxHoraire = 100;
         app.attachList = [];
+        app.contractComplement = ContractComplement(
+          services: [
+            ComplementService(name: 'Location nacelle', priceHt: 125),
+          ],
+        );
 
         app.equipPicked.equipList = [
           Equipment(

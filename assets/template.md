@@ -29,7 +29,7 @@
 
 
 {{ marque_couverture | FROID &<br>CLIMATISATION | CONTRAT PRO }}
-{{ titre_couverture | CONTRAT DE MAINTENANCE | N°SAV{{ numeroContrat }} }}
+{{ titre_couverture | CONTRAT DE MAINTENANCE | N°SAV{{ numeroContrat }}<br>Date du contrat : {{ date }} }}
 {{ deux_cadres | Entre<br>**Ets PICQUETTE**<br>**{{ adressePrestataire }}**<br><br>ci-après désigné : Ets PICQUETTE | et<br>**{{ entreprise }}**<br>**{{ adresse1 }}**<br>**{{ adresse2 }}**<br>ci-après désigné : le client<br>Concernant }}
 
 # Installation frigorifique
@@ -457,6 +457,7 @@ Toutes contestations pouvant survenir lors de l'interprétation ou de l'exécuti
 {{ saut_de_page }}
 {{ annexe_texte }}
 {{ pieces_jointes }}
+{{ tarifs_complement }}
 {{ saut_de_page }}
 # Tableau comparatif de nos offres
 {{ tableau_offres }}
@@ -473,4 +474,4 @@ Toutes contestations pouvant survenir lors de l'interprétation ou de l'exécuti
 # Tarifs et signatures
 {{ tarifs_offres | **Paiement Mensuel**<br>12 mensualités<br>Facturation mensuelle | **Paiement Annuel**<br>Paiement comptant à la<br>signature du contrat }}
 {{ conditions_offres | **Durée du contrat :** {{ dureeContrat }}. **Périodicité :** Suivre le « Calendrier prévisionnel des visites ». }}
-{{ deux_cadres | Signature<br>**Ets PICQUETTE** | Signature<br>**CLIENT** }}
+{{ signatures }}

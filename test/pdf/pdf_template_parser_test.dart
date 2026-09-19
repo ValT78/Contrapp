@@ -13,6 +13,7 @@ Client : {{ société }}
 {{ annexe_texte }}
 {{ pièces-jointes }}
 {{ tarifs_options }}
+{{ signatures }}
 {{ séparateur }}
 {{ saut-de-page }}
 {{ deux_cadres | **Gauche**<br>{{ date }} | Droite }}
@@ -87,6 +88,13 @@ Client : {{ société }}
           reason: invalidTemplate,
         );
       }
+    });
+
+    test('rejects parameters on the generated signature boxes', () {
+      expect(
+        () => validatePdfTemplate('{{ signatures | texte }}'),
+        throwsA(isA<PdfTemplateException>()),
+      );
     });
 
     test('rejects an offer table closed without an opening command', () {

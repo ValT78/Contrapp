@@ -97,6 +97,9 @@ bool _templatePageHasVisibleContent(List<_TemplateLine> lines) {
       case _TemplateCommandType.imageList:
         if (imageList.isNotEmpty) return true;
         break;
+      case _TemplateCommandType.complementPricing:
+        if (contractComplement.displayableServices.isNotEmpty) return true;
+        break;
       case _TemplateCommandType.calendar:
         if (selectedCalendar.isNotEmpty) return true;
         break;
@@ -117,7 +120,7 @@ bool _templatePageHasVisibleContent(List<_TemplateLine> lines) {
       case _TemplateCommandType.offerPricing:
       case _TemplateCommandType.offerNote:
       case _TemplateCommandType.offerTerms:
-      case _TemplateCommandType.complementPricing:
+      case _TemplateCommandType.signatures:
       case _TemplateCommandType.twoColumns:
       case _TemplateCommandType.boxes:
       case _TemplateCommandType.separator:
@@ -252,6 +255,8 @@ List<pw.Widget> _buildCommandWidgets(
           styles.bold.copyWith(fontSize: 6.3),
         ),
       ];
+    case _TemplateCommandType.signatures:
+      return [_buildSignatureBoxes(styles, assets)];
     case _TemplateCommandType.annexText:
       final widgets = _buildAnnexTextWidgets(styles, assets);
       return widgets.isEmpty ? [pw.Container()] : widgets;
@@ -304,7 +309,10 @@ List<pw.Widget> _buildCommandWidgets(
 
       return widgets;
     case _TemplateCommandType.complementPricing:
-      return _buildComplementPricingWidgets(styles);
+      if (contractComplement.displayableServices.isEmpty) {
+        return [pw.Container()];
+      }
+      return _buildComplementPricingWidgets(styles, assets);
     case _TemplateCommandType.calendar:
       if (selectedCalendar.isEmpty) {
         return [pw.Container()];
@@ -512,6 +520,7 @@ pw.Widget _buildContractCover(
   _PdfTemplateAssets assets,
 ) {
   final contractNumber = variablesContrat['numeroContrat']?.toString() ?? '';
+  final contractDate = variablesContrat['date']?.toString() ?? '';
   final clientName = variablesContrat['entreprise']?.toString() ?? '';
   final clientAddress = <String>[
     variablesContrat['adresse1']?.toString() ?? '',
@@ -555,7 +564,7 @@ pw.Widget _buildContractCover(
       ),
       pw.SizedBox(height: 2),
       pw.Text(
-        'N°SAV$contractNumber',
+        'N°SAV$contractNumber\nDate du contrat : $contractDate',
         textAlign: pw.TextAlign.center,
         style: styles.bold.copyWith(fontSize: 11),
       ),
@@ -658,8 +667,8 @@ pw.Widget _buildEditableDoubleBoxes(
   String lineText,
   _PdfTemplateStyles styles,
 ) {
-  // Le même composant sert à la couverture et aux signatures. Sa hauteur
-  // dépend uniquement du nombre de lignes afin de conserver une page aérée.
+  // Ce composant générique sert à la couverture ou à deux contenus éditables.
+  // Sa hauteur dépend du nombre de lignes afin de conserver une page aérée.
   final lineCounts = texts.map(_simpleFormattedLineCount).toList();
   final height = lineCounts.reduce(math.max) <= 2 ? 82.0 : 105.0;
 
@@ -803,10 +812,14 @@ List<pw.Widget> _buildAnnexTextWidgets(
   return widgets;
 }
 
-List<pw.Widget> _buildComplementPricingWidgets(_PdfTemplateStyles styles) {
+List<pw.Widget> _buildComplementPricingWidgets(
+  _PdfTemplateStyles styles,
+  _PdfTemplateAssets assets,
+) {
   // Le renderer affiche les montants fournis par l'état métier ; il ne recalcule
   // ni les coefficients d'option ni la TVA afin d'éviter une seconde formule.
   final widgets = <pw.Widget>[
+    _buildTitleBanner('COMPLÉMENTS OPTIONNELS', styles, assets),
     _buildPriceRow(
       'Prix main d\'oeuvre HT',
       '${formatEuroAmount(montantHT)} €',
@@ -915,10 +928,17 @@ pw.Widget _buildFinalOfferPage(
       pw.Row(
         children: [
           pw.Expanded(
-            child: _buildFinalSignatureBox('Ets PICQUETTE', styles),
+            child: _buildFinalSignatureBox(
+              'Ets PICQUETTE',
+              variablesContrat['date']?.toString() ?? '',
+              styles,
+              signatureImage: assets.signatureImage,
+            ),
           ),
           pw.SizedBox(width: _twoColumnGap),
-          pw.Expanded(child: _buildFinalSignatureBox('CLIENT', styles)),
+          pw.Expanded(
+            child: _buildFinalSignatureBox('CLIENT', '', styles),
+          ),
         ],
       ),
     ],
@@ -1587,11 +1607,10 @@ double _priceTtcToHt(double priceTtc) {
 }
 
 pw.Widget _buildFinalSignatureBox(
-  String party,
-  _PdfTemplateStyles styles,
-) {
+    String party, String date, _PdfTemplateStyles styles,
+    {pw.MemoryImage? signatureImage}) {
   return pw.Container(
-    height: 82,
+    height: 105,
     padding: const pw.EdgeInsets.fromLTRB(10, 8, 10, 6),
     decoration: pw.BoxDecoration(
       border: pw.Border.all(color: _picquetteBorderGrey, width: .8),
@@ -1602,8 +1621,47 @@ pw.Widget _buildFinalSignatureBox(
       children: [
         pw.Text('Signature', style: styles.classic.copyWith(fontSize: 8)),
         pw.Text(party, style: styles.bold.copyWith(fontSize: 8.4)),
+        pw.Text(
+          date.trim().isEmpty ? 'Date :' : 'Date : $date',
+          style: styles.small,
+        ),
+        if (signatureImage != null)
+          pw.Expanded(
+            child: pw.Align(
+              alignment: pw.Alignment.bottomCenter,
+              child: pw.Image(
+                signatureImage,
+                width: 100,
+                height: 48,
+                fit: pw.BoxFit.contain,
+              ),
+            ),
+          ),
       ],
     ),
+  );
+}
+
+pw.Widget _buildSignatureBoxes(
+  _PdfTemplateStyles styles,
+  _PdfTemplateAssets assets,
+) {
+  // La date du prestataire vient du contrat ; celle du client reste à remplir
+  // lors de sa propre signature du document.
+  return pw.Row(
+    crossAxisAlignment: pw.CrossAxisAlignment.start,
+    children: [
+      pw.Expanded(
+        child: _buildFinalSignatureBox(
+          'Ets PICQUETTE',
+          variablesContrat['date']?.toString() ?? '',
+          styles,
+          signatureImage: assets.signatureImage,
+        ),
+      ),
+      pw.SizedBox(width: _twoColumnGap),
+      pw.Expanded(child: _buildFinalSignatureBox('CLIENT', '', styles)),
+    ],
   );
 }
 

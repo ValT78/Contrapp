@@ -10,6 +10,7 @@ enum _TemplateCommandType {
   offerPricing,
   offerNote,
   offerTerms,
+  signatures,
   equipment,
   operation,
   calendar,
@@ -69,6 +70,9 @@ const Map<String, _TemplateCommandType> _commandAliases = {
   'grilletarifs': _TemplateCommandType.offerPricing,
   'noteoffres': _TemplateCommandType.offerNote,
   'conditionsoffres': _TemplateCommandType.offerTerms,
+  'signature': _TemplateCommandType.signatures,
+  'signatures': _TemplateCommandType.signatures,
+  'cadressignatures': _TemplateCommandType.signatures,
   'equipment': _TemplateCommandType.equipment,
   'equipement': _TemplateCommandType.equipment,
   'equipements': _TemplateCommandType.equipment,
@@ -174,6 +178,7 @@ const List<String> _supportedVariables = [
   'tarifsOffres',
   'noteOffres',
   'conditionsOffres',
+  'signatures',
   'equipment',
   'operation',
   'calendar',
@@ -433,6 +438,7 @@ _TemplateCommand _buildCommand(
     case _TemplateCommandType.cover:
     case _TemplateCommandType.finalOffer:
     case _TemplateCommandType.offerComparison:
+    case _TemplateCommandType.signatures:
     case _TemplateCommandType.equipment:
     case _TemplateCommandType.operation:
     case _TemplateCommandType.calendar:

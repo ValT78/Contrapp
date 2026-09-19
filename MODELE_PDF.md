@@ -18,11 +18,11 @@ Les couleurs, tailles, marges, logos, tableaux, cases et symboles restent défin
 
 ```text
 {{ marque_couverture | FROID &<br>CLIMATISATION | CONTRAT PRO }}
-{{ titre_couverture | CONTRAT DE MAINTENANCE | N°SAV{{ numeroContrat }} }}
+{{ titre_couverture | CONTRAT DE MAINTENANCE | N°SAV{{ numeroContrat }}<br>Date du contrat : {{ date }} }}
 {{ deux_cadres | Entre<br>**Ets PICQUETTE**<br>**{{ adressePrestataire }}**<br><br>ci-après désigné : Ets PICQUETTE | et<br>**{{ entreprise }}**<br>**{{ adresse1 }}**<br>**{{ adresse2 }}**<br>ci-après désigné : le client }}
 ```
 
-`deux_cadres` attend exactement deux contenus. Le même composant peut servir aux parties, aux signatures ou à deux informations présentées côte à côte.
+`deux_cadres` attend exactement deux contenus et présente deux informations côte à côte.
 
 ## Tableau comparatif
 
@@ -53,10 +53,12 @@ Pour écrire un caractère `|` à l'intérieur d'une cellule, utilisez `\|`.
 
 **Durée du contrat :** {{ dureeContrat }}. **Périodicité :** Suivre le calendrier prévisionnel des visites.
 
-{{ deux_cadres | Signature<br>**Ets PICQUETTE** | Signature<br>**CLIENT** }}
+{{ signatures }}
 ```
 
-Les libellés sont modifiables. Les noms configurés des offres, les montants, la TVA et les calculs restent fournis par l'application.
+Les libellés des tarifs sont modifiables. Les noms configurés des offres, les montants, la TVA et les calculs restent fournis par l'application.
+
+`signatures` ajoute la date du contrat et l'image de signature dans le cadre du prestataire. Le cadre du client affiche un champ `Date :` laissé vide.
 
 Pour conserver les petites tailles du visuel final, utilisez `{{ note_offres | texte }}` sous le tableau comparatif et `{{ conditions_offres | texte }}` sous les tarifs. Ces deux textes acceptent les variables, `<br>` et `**texte en gras**`.
 
@@ -82,4 +84,6 @@ Les anciennes commandes `{{ couverture }}` et `{{ offre_finale }}` restent valid
 - `{{ calendrier }}` : calendrier prévisionnel ;
 - `{{ annexe_texte }}` : remarques de l'annexe ;
 - `{{ pieces_jointes }}` : images jointes ;
+- `{{ tarifs_complement }}` : compléments optionnels et tarifs associés, masqués lorsqu'aucun complément n'est renseigné ;
+- `{{ signatures }}` : cadres de signature du prestataire et du client ;
 - `{{ saut_de_page }}` : nouvelle page.
