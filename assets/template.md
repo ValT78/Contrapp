@@ -457,8 +457,8 @@ Toutes contestations pouvant survenir lors de l'interprétation ou de l'exécuti
 {{ saut_de_page }}
 {{ annexe_texte }}
 {{ pieces_jointes }}
-{{ tarifs_complement }}
 {{ saut_de_page }}
+{{ detail_prix }}
 # Tableau comparatif de nos offres
 {{ tableau_offres }}
 | Prestations | Picquette Essentiel | Picquette Priorité | Picquette Performance |
@@ -472,6 +472,6 @@ Toutes contestations pouvant survenir lors de l'interprétation ou de l'exécuti
 {{ /tableau_offres }}
 {{ note_offres | * Les délais d’intervention garantis s’appliquent aux demandes qualifiées d’urgentes par nos services, notamment en cas d’arrêt total d’installation, de risque pour la sécurité des personnes ou des biens, ou de situation susceptible d’entrainer une interruption significative de l’activité du client. }}
 # Tarifs et signatures
-{{ tarifs_offres | **Paiement Mensuel**<br>12 mensualités<br>Facturation mensuelle | **Paiement Annuel**<br>Paiement comptant à la<br>signature du contrat }}
+{{ tarifs_offres | **Paiement Mensuel**<br>12 mensualités<br>Facturation mensuelle | **Paiement Annuel**<br>Paiement comptant à la<br>signature du contrat | Essentiel | Priorité | Performance }}
 {{ conditions_offres | **Durée du contrat :** {{ dureeContrat }}. **Périodicité :** Suivre le « Calendrier prévisionnel des visites ». }}
 {{ signatures }}

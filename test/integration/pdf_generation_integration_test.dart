@@ -28,10 +28,17 @@ void main() {
 
       try {
         Directory.current = tempDir;
-        await File(
+        final templateFile = await File(
           '${originalCurrentDirectory.path}${Platform.pathSeparator}assets'
           '${Platform.pathSeparator}template.md',
         ).copy('${tempDir.path}${Platform.pathSeparator}template.md');
+        final templateData = await templateFile.readAsString();
+        await templateFile.writeAsString(
+          templateData.replaceFirst(
+            '| Essentiel | Priorité | Performance }}',
+            '| Bronze | Argent | Or }}',
+          ),
+        );
         final rootCgv = File(
           '${tempDir.path}${Platform.pathSeparator}Mes CGV.txt',
         );
@@ -43,15 +50,12 @@ void main() {
         app.variablesContrat['capital'] = '10000';
         app.variablesContrat['matricule'] = 'PDF123';
         app.variablesContrat['date'] = '20/03/2026';
+        app.variablesContrat['nomSignataire'] = 'Marie Martin';
         app.variablesContrat['versionContrat'] = 4;
         app.customTva = 20;
         app.tauxHoraire = 100;
         app.attachList = [];
-        app.contractComplement = ContractComplement(
-          services: [
-            ComplementService(name: 'Location nacelle', priceHt: 125),
-          ],
-        );
+        app.contractComplement = ContractComplement();
 
         app.equipPicked.equipList = [
           Equipment(

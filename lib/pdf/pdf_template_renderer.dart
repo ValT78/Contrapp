@@ -4,11 +4,9 @@ part of '../create_pdf.dart';
 // tarifaires, ni la syntaxe du template, qui ont chacune leur propriétaire.
 const int _attachmentsPerRow = 2;
 const int _contractOptionCount = 3;
-const List<int> _contractOptionIndexes = <int>[1, 2, 3];
 const double _attachmentImageWidth = 245;
 const double _attachmentImageHeight = 315;
 const double _offerTableFirstColumnWidth = 116;
-const double _complementOptionsFirstColumnWidth = 118;
 const double _twoColumnGap = 36;
 
 // Les pages sont validées par le parser en amont. Le renderer filtre ensuite
@@ -97,9 +95,6 @@ bool _templatePageHasVisibleContent(List<_TemplateLine> lines) {
       case _TemplateCommandType.imageList:
         if (imageList.isNotEmpty) return true;
         break;
-      case _TemplateCommandType.complementPricing:
-        if (contractComplement.displayableServices.isNotEmpty) return true;
-        break;
       case _TemplateCommandType.calendar:
         if (selectedCalendar.isNotEmpty) return true;
         break;
@@ -121,6 +116,7 @@ bool _templatePageHasVisibleContent(List<_TemplateLine> lines) {
       case _TemplateCommandType.offerNote:
       case _TemplateCommandType.offerTerms:
       case _TemplateCommandType.signatures:
+      case _TemplateCommandType.complementPricing:
       case _TemplateCommandType.twoColumns:
       case _TemplateCommandType.boxes:
       case _TemplateCommandType.separator:
@@ -233,6 +229,9 @@ List<pw.Widget> _buildCommandWidgets(
           styles,
           monthlyLabel: command.arguments[0],
           annualLabel: command.arguments[1],
+          optionLabels: command.arguments.length == 5
+              ? command.arguments.sublist(2)
+              : null,
           lineNumber: command.lineNumber,
           lineText: command.sourceLine,
         ),
@@ -309,10 +308,7 @@ List<pw.Widget> _buildCommandWidgets(
 
       return widgets;
     case _TemplateCommandType.complementPricing:
-      if (contractComplement.displayableServices.isEmpty) {
-        return [pw.Container()];
-      }
-      return _buildComplementPricingWidgets(styles, assets);
+      return _buildPriceDetailsWidgets(styles, assets);
     case _TemplateCommandType.calendar:
       if (selectedCalendar.isEmpty) {
         return [pw.Container()];
@@ -812,14 +808,14 @@ List<pw.Widget> _buildAnnexTextWidgets(
   return widgets;
 }
 
-List<pw.Widget> _buildComplementPricingWidgets(
+List<pw.Widget> _buildPriceDetailsWidgets(
   _PdfTemplateStyles styles,
   _PdfTemplateAssets assets,
 ) {
-  // Le renderer affiche les montants fournis par l'état métier ; il ne recalcule
-  // ni les coefficients d'option ni la TVA afin d'éviter une seconde formule.
+  // Le renderer affiche les montants fournis par l'état métier et ajoute les
+  // compléments uniquement lorsqu'ils existent.
   final widgets = <pw.Widget>[
-    _buildTitleBanner('COMPLÉMENTS OPTIONNELS', styles, assets),
+    _buildTitleBanner('DÉTAIL DU PRIX', styles, assets, topPadding: 0),
     _buildPriceRow(
       'Prix main d\'oeuvre HT',
       '${formatEuroAmount(montantHT)} €',
@@ -858,14 +854,11 @@ List<pw.Widget> _buildComplementPricingWidgets(
   widgets.add(
     _buildPriceRow(
       'Total de base TTC (TVA: ${formatDecimalNumber(customTva)}%)',
-      '${formatEuroAmount(calculateOptionTheoreticalSingleTtc(1))} €',
+      '${formatEuroAmount(complementBaseTotalTtc)} €',
       styles.bold,
       styles.bold,
     ),
   );
-  widgets.add(pw.SizedBox(height: 12));
-  widgets.add(_buildComplementOptionsRow(styles));
-
   return widgets;
 }
 
@@ -884,6 +877,8 @@ pw.Widget _buildFinalOfferPage(
   return pw.Column(
     crossAxisAlignment: pw.CrossAxisAlignment.stretch,
     children: [
+      ..._buildPriceDetailsWidgets(styles, assets),
+      pw.SizedBox(height: 4),
       _buildTitleBanner(
         'TABLEAU COMPARATIF DE NOS OFFRES',
         styles,
@@ -932,6 +927,7 @@ pw.Widget _buildFinalOfferPage(
               'Ets PICQUETTE',
               variablesContrat['date']?.toString() ?? '',
               styles,
+              signerName: variablesContrat['nomSignataire']?.toString() ?? '',
               signatureImage: assets.signatureImage,
             ),
           ),
@@ -951,7 +947,7 @@ pw.Widget _buildEditableOfferComparisonTable(
   String lineText,
   _PdfTemplateStyles styles,
 ) {
-  const defaultRowHeights = <double>[59, 55, 48, 53, 44, 43, 62];
+  const defaultRowHeights = <double>[45, 43, 41, 43, 36, 62];
   return pw.Table(
     columnWidths: const {
       0: pw.FixedColumnWidth(_offerTableFirstColumnWidth),
@@ -967,7 +963,7 @@ pw.Widget _buildEditableOfferComparisonTable(
       pw.TableRow(
         children: [
           _buildOfferHeaderCell(
-            height: 37,
+            height: 30,
             child: _buildHeavyText(
               _plainTemplateText(data.headers[0], lineNumber, lineText),
               styles.bold.copyWith(color: PdfColors.white, fontSize: 8.2),
@@ -976,7 +972,7 @@ pw.Widget _buildEditableOfferComparisonTable(
           ),
           for (int index = 1; index < data.headers.length; index++)
             _buildOfferHeaderCell(
-              height: 37,
+              height: 30,
               child: _buildEditableComparisonPackageHeader(
                 index,
                 data.headers[index],
@@ -993,7 +989,7 @@ pw.Widget _buildEditableOfferComparisonTable(
             data.rows[rowIndex],
             rowIndex < defaultRowHeights.length
                 ? defaultRowHeights[rowIndex]
-                : 44,
+                : 38,
           ),
           styles: styles,
           label: _buildCenteredLines(
@@ -1073,7 +1069,7 @@ double _editableOfferRowHeight(List<String> cells, double defaultHeight) {
     );
     hasMarker = hasMarker || _offerMarkerValue(cell) != null;
   }
-  final requiredHeight = 20 + maximumLines * 7.2 + (hasMarker ? 10 : 0);
+  final requiredHeight = 12 + maximumLines * 5.2 + (hasMarker ? 6 : 0);
   return math.max(defaultHeight, requiredHeight);
 }
 
@@ -1117,7 +1113,7 @@ pw.Widget _buildOfferComparisonTable(_PdfTemplateStyles styles) {
       pw.TableRow(
         children: [
           _buildOfferHeaderCell(
-            height: 37,
+            height: 30,
             child: _buildHeavyText(
               'PRESTATIONS',
               styles.bold.copyWith(color: PdfColors.white, fontSize: 8.2),
@@ -1125,13 +1121,13 @@ pw.Widget _buildOfferComparisonTable(_PdfTemplateStyles styles) {
           ),
           for (int index = 1; index <= _contractOptionCount; index++)
             _buildOfferHeaderCell(
-              height: 37,
+              height: 30,
               child: _buildComparisonPackageHeader(index, styles),
             ),
         ],
       ),
       _buildComparisonRow(
-        height: 55,
+        height: 45,
         styles: styles,
         label: _buildCenteredLines([
           _offerLine('Délai d’intervention', styles, bold: true),
@@ -1166,7 +1162,7 @@ pw.Widget _buildOfferComparisonTable(_PdfTemplateStyles styles) {
         ],
       ),
       _buildComparisonRow(
-        height: 48,
+        height: 43,
         styles: styles,
         label: _buildCenteredLines([
           _offerLine('Portail client :', styles, bold: true),
@@ -1187,7 +1183,7 @@ pw.Widget _buildOfferComparisonTable(_PdfTemplateStyles styles) {
         ],
       ),
       _buildComparisonRow(
-        height: 53,
+        height: 43,
         styles: styles,
         label: _buildCenteredLines([
           _offerLine('Priorisation des', styles, bold: true),
@@ -1206,7 +1202,7 @@ pw.Widget _buildOfferComparisonTable(_PdfTemplateStyles styles) {
         ],
       ),
       _buildComparisonRow(
-        height: 44,
+        height: 36,
         styles: styles,
         label: _buildCenteredLines([
           _offerLine('Technicien', styles, bold: true),
@@ -1226,7 +1222,7 @@ pw.Widget _buildOfferComparisonTable(_PdfTemplateStyles styles) {
         ],
       ),
       _buildComparisonRow(
-        height: 43,
+        height: 35,
         styles: styles,
         label: _buildCenteredLines([
           _offerLine('Réunion annuelle', styles, bold: true),
@@ -1446,6 +1442,7 @@ pw.Widget _buildOfferPricingTable(
       '**Paiement Mensuel**<br>12 mensualités<br>Facturation mensuelle',
   String annualLabel =
       '**Paiement Annuel**<br>Paiement comptant à la<br>signature du contrat',
+  List<String>? optionLabels,
   int lineNumber = 0,
   String lineText = '',
 }) {
@@ -1465,7 +1462,13 @@ pw.Widget _buildOfferPricingTable(
         children: [
           pw.SizedBox(height: 22),
           for (int index = 1; index <= _contractOptionCount; index++)
-            _buildPricingHeader(index, styles),
+            _buildPricingHeader(
+              index,
+              styles,
+              title: optionLabels?[index - 1],
+              lineNumber: lineNumber,
+              lineText: lineText,
+            ),
         ],
       ),
       pw.TableRow(
@@ -1496,8 +1499,17 @@ pw.Widget _buildOfferPricingTable(
   );
 }
 
-pw.Widget _buildPricingHeader(int optionIndex, _PdfTemplateStyles styles) {
-  final title = getContractComplementOption(optionIndex).title.trim();
+pw.Widget _buildPricingHeader(
+  int optionIndex,
+  _PdfTemplateStyles styles, {
+  String? title,
+  required int lineNumber,
+  required String lineText,
+}) {
+  final configuredTitle = getContractComplementOption(optionIndex).title.trim();
+  final displayedTitle = title == null
+      ? (configuredTitle.isEmpty ? 'OPTION $optionIndex' : configuredTitle)
+      : _plainTemplateText(title, lineNumber, lineText);
   return pw.Container(
     height: 22,
     color: _picquettePurple,
@@ -1509,7 +1521,7 @@ pw.Widget _buildPricingHeader(int optionIndex, _PdfTemplateStyles styles) {
         _buildStars(optionIndex, size: 7),
         pw.SizedBox(width: 4),
         _buildHeavyText(
-          (title.isEmpty ? 'OPTION $optionIndex' : title).toUpperCase(),
+          displayedTitle.toUpperCase(),
           styles.bold.copyWith(
             color: PdfColors.white,
             fontSize: 7.3,
@@ -1608,9 +1620,10 @@ double _priceTtcToHt(double priceTtc) {
 
 pw.Widget _buildFinalSignatureBox(
     String party, String date, _PdfTemplateStyles styles,
-    {pw.MemoryImage? signatureImage}) {
+    {String? signerName, pw.MemoryImage? signatureImage}) {
+  final displayedSigner = signerName?.trim() ?? '';
   return pw.Container(
-    height: 105,
+    height: 112,
     padding: const pw.EdgeInsets.fromLTRB(10, 8, 10, 6),
     decoration: pw.BoxDecoration(
       border: pw.Border.all(color: _picquetteBorderGrey, width: .8),
@@ -1621,6 +1634,11 @@ pw.Widget _buildFinalSignatureBox(
       children: [
         pw.Text('Signature', style: styles.classic.copyWith(fontSize: 8)),
         pw.Text(party, style: styles.bold.copyWith(fontSize: 8.4)),
+        if (displayedSigner.isNotEmpty)
+          pw.Text(
+            'Signataire : $displayedSigner',
+            style: styles.small,
+          ),
         pw.Text(
           date.trim().isEmpty ? 'Date :' : 'Date : $date',
           style: styles.small,
@@ -1631,8 +1649,8 @@ pw.Widget _buildFinalSignatureBox(
               alignment: pw.Alignment.bottomCenter,
               child: pw.Image(
                 signatureImage,
-                width: 100,
-                height: 48,
+                width: 225,
+                height: 62,
                 fit: pw.BoxFit.contain,
               ),
             ),
@@ -1656,6 +1674,7 @@ pw.Widget _buildSignatureBoxes(
           'Ets PICQUETTE',
           variablesContrat['date']?.toString() ?? '',
           styles,
+          signerName: variablesContrat['nomSignataire']?.toString() ?? '',
           signatureImage: assets.signatureImage,
         ),
       ),
@@ -1723,137 +1742,6 @@ pw.Widget _buildPriceRow(
         ),
         pw.SizedBox(width: 12),
         pw.Text(value, style: valueStyle),
-      ],
-    ),
-  );
-}
-
-pw.Widget _buildComplementOptionsRow(_PdfTemplateStyles styles) {
-  return pw.Table(
-    columnWidths: const {
-      0: pw.FixedColumnWidth(_complementOptionsFirstColumnWidth),
-      1: pw.FlexColumnWidth(),
-      2: pw.FlexColumnWidth(),
-      3: pw.FlexColumnWidth(),
-    },
-    border: const pw.TableBorder(
-      horizontalInside: pw.BorderSide(color: PdfColors.white, width: .7),
-      verticalInside: pw.BorderSide(color: PdfColors.white, width: .7),
-    ),
-    children: [
-      pw.TableRow(
-        children: [
-          pw.Container(height: 25),
-          ..._contractOptionIndexes.map(
-            (index) => _buildOptionHeaderCell(
-              getContractComplementOption(index).title,
-              styles,
-            ),
-          ),
-        ],
-      ),
-      pw.TableRow(
-        children: [
-          _buildPaymentLabelCell(
-            'PAIEMENT MENSUEL',
-            '12 mensualités',
-            styles,
-          ),
-          ..._contractOptionIndexes.map(
-            (index) => _buildPriceChoiceCell(
-              '${formatEuroAmount(calculateDisplayedOptionMonthlyTtc(index))} € TTC / mois',
-              styles,
-            ),
-          ),
-        ],
-      ),
-      pw.TableRow(
-        children: [
-          _buildPaymentLabelCell(
-            'PAIEMENT ANNUEL',
-            'Paiement comptant à la signature',
-            styles,
-          ),
-          ..._contractOptionIndexes.map(
-            (index) => _buildPriceChoiceCell(
-              '${formatEuroAmount(calculateDisplayedOptionSingleTtc(index))} € TTC / an',
-              styles,
-            ),
-          ),
-        ],
-      ),
-    ],
-  );
-}
-
-pw.Widget _buildOptionHeaderCell(
-  String title,
-  _PdfTemplateStyles styles,
-) {
-  return pw.Container(
-    height: 25,
-    alignment: pw.Alignment.center,
-    color: _picquettePurple,
-    padding: const pw.EdgeInsets.symmetric(horizontal: 4),
-    child: pw.Text(
-      '*  ${title.toUpperCase()}',
-      textAlign: pw.TextAlign.center,
-      style: styles.bold.copyWith(color: PdfColors.white, fontSize: 7.3),
-    ),
-  );
-}
-
-pw.Widget _buildPaymentLabelCell(
-  String title,
-  String subtitle,
-  _PdfTemplateStyles styles,
-) {
-  return pw.Container(
-    height: 51,
-    color: _picquetteMediumBlue,
-    alignment: pw.Alignment.center,
-    padding: const pw.EdgeInsets.symmetric(horizontal: 5),
-    child: pw.Column(
-      mainAxisAlignment: pw.MainAxisAlignment.center,
-      children: [
-        pw.Text(
-          title,
-          textAlign: pw.TextAlign.center,
-          style: styles.bold.copyWith(fontSize: 7.6),
-        ),
-        pw.SizedBox(height: 2),
-        pw.Text(
-          subtitle,
-          textAlign: pw.TextAlign.center,
-          style: styles.small.copyWith(fontSize: 5.8),
-        ),
-      ],
-    ),
-  );
-}
-
-pw.Widget _buildPriceChoiceCell(String price, _PdfTemplateStyles styles) {
-  return pw.Container(
-    height: 51,
-    color: _picquetteLightBlue,
-    padding: const pw.EdgeInsets.symmetric(horizontal: 8),
-    child: pw.Row(
-      children: [
-        pw.Container(
-          width: 14,
-          height: 14,
-          decoration: pw.BoxDecoration(
-            color: PdfColors.white,
-            border: pw.Border.all(color: PdfColors.black, width: .7),
-          ),
-        ),
-        pw.SizedBox(width: 6),
-        pw.Expanded(
-          child: pw.Text(
-            price,
-            style: styles.bold.copyWith(fontSize: 7.2),
-          ),
-        ),
       ],
     ),
   );

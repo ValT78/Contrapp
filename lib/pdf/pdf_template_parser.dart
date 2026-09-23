@@ -104,6 +104,10 @@ const Map<String, _TemplateCommandType> _commandAliases = {
   'complementprix': _TemplateCommandType.complementPricing,
   'tarifscomplement': _TemplateCommandType.complementPricing,
   'tarifsoptions': _TemplateCommandType.complementPricing,
+  'detailprix': _TemplateCommandType.complementPricing,
+  'detailsprix': _TemplateCommandType.complementPricing,
+  'detailtarif': _TemplateCommandType.complementPricing,
+  'detailstarif': _TemplateCommandType.complementPricing,
   'tab': _TemplateCommandType.twoColumns,
   'ligne': _TemplateCommandType.twoColumns,
   'deuxcolonnes': _TemplateCommandType.twoColumns,
@@ -185,6 +189,7 @@ const List<String> _supportedVariables = [
   'annexeTexte',
   'imageList',
   'complementPricing',
+  'detailPrix',
   'twoColumns',
   'boxes',
   'separator',
@@ -468,14 +473,12 @@ _TemplateCommand _buildCommand(
     case _TemplateCommandType.coverBrand:
     case _TemplateCommandType.coverTitle:
     case _TemplateCommandType.doubleBoxes:
-    case _TemplateCommandType.offerPricing:
       if (arguments.length != 2 ||
           arguments.any((argument) => argument.isEmpty)) {
         final commandName = switch (type) {
           _TemplateCommandType.coverBrand => 'marque_couverture',
           _TemplateCommandType.coverTitle => 'titre_couverture',
           _TemplateCommandType.doubleBoxes => 'deux_cadres',
-          _TemplateCommandType.offerPricing => 'tarifs_offres',
           _ => '',
         };
         throw PdfTemplateException(
@@ -486,6 +489,27 @@ _TemplateCommand _buildCommand(
             'Exemple : {{ $commandName | texte de gauche | texte de droite }}',
             'Utilisez <br> pour revenir à la ligne dans un texte.',
             'Entourez une ligne de ** pour l\'afficher en gros et en gras.',
+          ],
+        );
+      }
+      _validateTextArguments(arguments, lineNumber, lineText);
+      _validateSimpleFormatting(arguments, lineNumber, lineText);
+      return _TemplateCommand(
+        type: type,
+        arguments: List<String>.unmodifiable(arguments),
+        lineNumber: lineNumber,
+        sourceLine: lineText,
+      );
+    case _TemplateCommandType.offerPricing:
+      if ((arguments.length != 2 && arguments.length != 5) ||
+          arguments.any((argument) => argument.isEmpty)) {
+        throw PdfTemplateException(
+          'Template PDF : ligne $lineNumber - la commande tarifs_offres attend 2 textes, ou 5 textes pour personnaliser les trois en-têtes.',
+          lineNumber: lineNumber,
+          lineText: lineText,
+          suggestions: const <String>[
+            'Format court : {{ tarifs_offres | paiement mensuel | paiement annuel }}',
+            'Format complet : {{ tarifs_offres | paiement mensuel | paiement annuel | offre 1 | offre 2 | offre 3 }}',
           ],
         );
       }

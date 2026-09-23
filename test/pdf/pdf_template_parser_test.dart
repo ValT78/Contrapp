@@ -12,7 +12,7 @@ Client : {{ société }}
 {{ planning }}
 {{ annexe_texte }}
 {{ pièces-jointes }}
-{{ tarifs_options }}
+{{ detail_prix }}
 {{ signatures }}
 {{ séparateur }}
 {{ saut-de-page }}
@@ -79,7 +79,6 @@ Client : {{ société }}
     test('validates the exact argument count of two-text commands', () {
       for (final invalidTemplate in [
         '{{ deux_cadres | gauche }}',
-        '{{ tarifs_offres | gauche | droite | troisième }}',
         '{{ titre_couverture | | droite }}',
       ]) {
         expect(
@@ -88,6 +87,34 @@ Client : {{ société }}
           reason: invalidTemplate,
         );
       }
+    });
+
+    test('accepts two or five offer pricing labels', () {
+      expect(
+        () => validatePdfTemplate('{{ tarifs_offres | mois | année }}'),
+        returnsNormally,
+      );
+      expect(
+        () => validatePdfTemplate(
+          '{{ tarifs_offres | mois | année | Bronze | Argent | Or }}',
+        ),
+        returnsNormally,
+      );
+      expect(
+        () => validatePdfTemplate(
+          '{{ tarifs_offres | mois | année | incomplet }}',
+        ),
+        throwsA(isA<PdfTemplateException>()),
+      );
+    });
+
+    test('keeps historical price-detail aliases compatible', () {
+      expect(
+        () => validatePdfTemplate(
+          '{{ detail_prix }}\n{{ tarifs_complement }}\n{{ tarifs_options }}',
+        ),
+        returnsNormally,
+      );
     });
 
     test('rejects parameters on the generated signature boxes', () {

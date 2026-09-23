@@ -15,12 +15,24 @@ void main() {
       );
       expect(template, contains('{{ signatures }}'), reason: path);
 
-      final remarksIndex = template.indexOf('{{ annexe_texte }}');
-      final imagesIndex = template.indexOf('{{ pieces_jointes }}');
-      final complementsIndex = template.indexOf('{{ tarifs_complement }}');
-      expect(remarksIndex, greaterThanOrEqualTo(0), reason: path);
-      expect(imagesIndex, greaterThan(remarksIndex), reason: path);
-      expect(complementsIndex, greaterThan(imagesIndex), reason: path);
+      expect(template, contains('{{ annexe_texte }}'), reason: path);
+      expect(template, contains('{{ pieces_jointes }}'), reason: path);
+      expect(template, contains('{{ detail_prix }}'), reason: path);
+      expect(template, isNot(contains('{{ tarifs_complement }}')),
+          reason: path);
+      final priceDetailsIndex = template.indexOf('{{ detail_prix }}');
+      final offerTableIndex = template.indexOf('{{ tableau_offres }}');
+      expect(offerTableIndex, greaterThan(priceDetailsIndex), reason: path);
+      expect(
+        template.lastIndexOf('{{ saut_de_page }}', priceDetailsIndex),
+        greaterThanOrEqualTo(0),
+        reason: path,
+      );
+      expect(
+        template,
+        contains('| Essentiel | Priorité | Performance }}'),
+        reason: path,
+      );
 
       expect(() => validatePdfTemplate(template), returnsNormally,
           reason: path);

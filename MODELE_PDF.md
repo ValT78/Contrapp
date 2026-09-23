@@ -49,16 +49,16 @@ Pour écrire un caractère `|` à l'intérieur d'une cellule, utilisez `\|`.
 ## Tarifs et signatures
 
 ```text
-{{ tarifs_offres | **Paiement Mensuel**<br>12 mensualités<br>Facturation mensuelle | **Paiement Annuel**<br>Paiement comptant à la<br>signature du contrat }}
+{{ tarifs_offres | **Paiement Mensuel**<br>12 mensualités<br>Facturation mensuelle | **Paiement Annuel**<br>Paiement comptant à la<br>signature du contrat | Essentiel | Priorité | Performance }}
 
 **Durée du contrat :** {{ dureeContrat }}. **Périodicité :** Suivre le calendrier prévisionnel des visites.
 
 {{ signatures }}
 ```
 
-Les libellés des tarifs sont modifiables. Les noms configurés des offres, les montants, la TVA et les calculs restent fournis par l'application.
+Les deux premiers paramètres modifient les libellés des lignes de paiement. Les trois suivants modifient les en-têtes des offres. Pour conserver les noms configurés dans l'application, l'ancienne forme à deux paramètres reste acceptée. Les montants, la TVA et les calculs restent fournis par l'application.
 
-`signatures` ajoute la date du contrat et l'image de signature dans le cadre du prestataire. Le cadre du client affiche un champ `Date :` laissé vide.
+`signatures` ajoute le signataire sélectionné, la date du contrat et l'image de signature dans le cadre du prestataire. Le cadre du client affiche un champ `Date :` laissé vide.
 
 Pour conserver les petites tailles du visuel final, utilisez `{{ note_offres | texte }}` sous le tableau comparatif et `{{ conditions_offres | texte }}` sous les tarifs. Ces deux textes acceptent les variables, `<br>` et `**texte en gras**`.
 
@@ -84,6 +84,10 @@ Les anciennes commandes `{{ couverture }}` et `{{ offre_finale }}` restent valid
 - `{{ calendrier }}` : calendrier prévisionnel ;
 - `{{ annexe_texte }}` : remarques de l'annexe ;
 - `{{ pieces_jointes }}` : images jointes ;
-- `{{ tarifs_complement }}` : compléments optionnels et tarifs associés, masqués lorsqu'aucun complément n'est renseigné ;
+- `{{ detail_prix }}` : détail permanent du prix HT/TTC et compléments éventuels, à placer en haut de la page finale ;
 - `{{ signatures }}` : cadres de signature du prestataire et du client ;
 - `{{ saut_de_page }}` : nouvelle page.
+
+Ces commandes peuvent être déplacées librement dans le modèle. `{{ ligne | gauche | droite }}`, `{{ deux_cadres | gauche | droite }}` et `{{ separateur }}` permettent aussi de composer une mise en page simple.
+
+L'ancienne commande `{{ tarifs_complement }}` reste acceptée pour les modèles existants et produit le même détail du prix.
