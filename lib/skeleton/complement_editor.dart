@@ -91,8 +91,11 @@ class _ComplementEditorState extends State<ComplementEditor> {
         const SizedBox(height: 20),
         _buildComplementBox(complement),
         const SizedBox(height: 16),
-        Row(
-          mainAxisAlignment: MainAxisAlignment.center,
+        Wrap(
+          alignment: WrapAlignment.center,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          spacing: 14,
+          runSpacing: 14,
           children: [
             CustomFormField<double>(
               color: Colors.green,
@@ -114,7 +117,6 @@ class _ComplementEditorState extends State<ComplementEditor> {
                 setState(() {});
               },
             ),
-            const SizedBox(width: 14),
             VariableIndicator<int>(
               color: _totalColor,
               icon: Icons.calculate,
@@ -128,7 +130,19 @@ class _ComplementEditorState extends State<ComplementEditor> {
               value: totalHTNotifier.value,
               formatter: (value) => '$value €',
             ),
-            const SizedBox(width: 14),
+            VariableIndicator<int>(
+              color: _totalColor,
+              icon: Icons.price_check,
+              textSize: 30,
+              width: 200,
+              height: 110,
+              borderRadius: 18,
+              padding: const EdgeInsets.all(18),
+              label: 'Total TTC',
+              variableNotifier: montantTTCNotifier,
+              value: montantTTCNotifier.value,
+              formatter: (value) => '$value €',
+            ),
             const TvaButton(width: 340, height: 80),
           ],
         ),
@@ -273,7 +287,7 @@ class _ComplementEditorState extends State<ComplementEditor> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          'Options tarifaires TTC',
+          'Options tarifaires HT',
           textAlign: TextAlign.center,
           style: TextStyle(
             color: Colors.blue[900],
@@ -378,9 +392,8 @@ class _ComplementOptionCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final option = getContractComplementOption(optionIndex);
-    final theoreticalSingle = calculateOptionTheoreticalSingleTtc(optionIndex);
-    final theoreticalMonthly =
-        calculateOptionTheoreticalMonthlyTtc(optionIndex);
+    final theoreticalSingle = calculateOptionTheoreticalSingleHt(optionIndex);
+    final theoreticalMonthly = calculateOptionTheoreticalMonthlyHt(optionIndex);
 
     return Container(
       padding: const EdgeInsets.all(16),
@@ -428,7 +441,7 @@ class _ComplementOptionCard extends StatelessWidget {
             width: double.infinity,
             borderRadius: 14,
             padding: const EdgeInsets.all(14),
-            label: 'Théorique x1 TTC',
+            label: 'Théorique x1 HT',
             value: theoreticalSingle,
             formatter: (value) => formatEuroAmount(value),
           ),
@@ -438,13 +451,13 @@ class _ComplementOptionCard extends StatelessWidget {
             icon: Icons.edit_note,
             textSize: 24,
             keyboardType: const TextInputType.numberWithOptions(decimal: true),
-            initValue: option.actualSinglePriceTtc == null
+            initValue: option.actualSinglePriceHt == null
                 ? ''
-                : formatEuroAmount(option.actualSinglePriceTtc!),
-            label: 'Prix réel x1 TTC',
+                : formatEuroAmount(option.actualSinglePriceHt!),
+            label: 'Prix réel x1 HT',
             hintText: formatEuroAmount(theoreticalSingle),
             onChanged: (value) {
-              option.actualSinglePriceTtc = _parseNullablePrice(value);
+              option.actualSinglePriceHt = _parseNullablePrice(value);
             },
           ),
           const SizedBox(height: 14),
@@ -455,7 +468,7 @@ class _ComplementOptionCard extends StatelessWidget {
             width: double.infinity,
             borderRadius: 14,
             padding: const EdgeInsets.all(14),
-            label: 'Théorique x12 TTC / mois',
+            label: 'Théorique x12 HT / mois',
             value: theoreticalMonthly,
             formatter: (value) => formatEuroAmount(value),
           ),
@@ -465,13 +478,13 @@ class _ComplementOptionCard extends StatelessWidget {
             icon: Icons.calendar_month,
             textSize: 24,
             keyboardType: const TextInputType.numberWithOptions(decimal: true),
-            initValue: option.actualMonthlyPriceTtc == null
+            initValue: option.actualMonthlyPriceHt == null
                 ? ''
-                : formatEuroAmount(option.actualMonthlyPriceTtc!),
-            label: 'Prix réel x12 TTC / mois',
+                : formatEuroAmount(option.actualMonthlyPriceHt!),
+            label: 'Prix réel x12 HT / mois',
             hintText: formatEuroAmount(theoreticalMonthly),
             onChanged: (value) {
-              option.actualMonthlyPriceTtc = _parseNullablePrice(value);
+              option.actualMonthlyPriceHt = _parseNullablePrice(value);
             },
           ),
         ],

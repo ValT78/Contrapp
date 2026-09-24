@@ -55,7 +55,11 @@ void main() {
         app.customTva = 20;
         app.tauxHoraire = 100;
         app.attachList = [];
-        app.contractComplement = ContractComplement();
+        app.contractComplement = ContractComplement(
+          option1: ComplementOption(title: 'Essentiel', coefficient: 110),
+          option2: ComplementOption(title: 'Priorité', coefficient: 125),
+          option3: ComplementOption(title: 'Performance', coefficient: 150),
+        );
 
         app.equipPicked.equipList = [
           Equipment(

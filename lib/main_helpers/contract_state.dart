@@ -196,7 +196,10 @@ ContractComplement get contractComplement {
     return rawComplement;
   }
 
-  final normalized = ContractComplement.fromJson(rawComplement);
+  final normalized = ContractComplement.fromJson(
+    rawComplement,
+    legacyTvaRate: customTva,
+  );
   variablesContrat['contractComplement'] = normalized;
   return normalized;
 }
@@ -211,7 +214,10 @@ void ensureContractComplementStructure() {
     return;
   }
 
-  contractComplement = ContractComplement.fromJson(rawComplement);
+  contractComplement = ContractComplement.fromJson(
+    rawComplement,
+    legacyTvaRate: customTva,
+  );
 }
 
 List<ComplementOption> get contractComplementOptions {
@@ -236,9 +242,9 @@ ComplementOption getContractComplementOption(int optionIndex) {
   }
 }
 
-// Les prix théoriques constituent la base de calcul commune. Les prix saisis
-// explicitement pour une option restent des surcharges d'affichage et ne
-// modifient jamais cette base.
+// Les prix théoriques constituent la base de calcul HT commune. Les prix
+// saisis explicitement restent des surcharges d'affichage et ne modifient
+// jamais cette base.
 double get complementServicesTotalHt {
   return _roundPrice(
     contractComplement.displayableServices.fold<double>(
@@ -256,39 +262,44 @@ double get complementBaseTotalTtc {
   return _roundPrice(complementBaseTotalHt * (1 + customTva / 100));
 }
 
-double calculateOptionTheoreticalSingleTtc(int optionIndex) {
+double calculateOptionTheoreticalSingleHt(int optionIndex) {
   if (optionIndex == 1) {
-    return complementBaseTotalTtc;
+    return complementBaseTotalHt;
   }
 
   final option = getContractComplementOption(optionIndex);
-  return _roundPrice(complementBaseTotalTtc * option.coefficient / 100);
+  return _roundPrice(complementBaseTotalHt * option.coefficient / 100);
 }
 
-double calculateOptionTheoreticalMonthlyTtc(int optionIndex) {
-  if (optionIndex == 1) {
-    final option1 = getContractComplementOption(1);
-    return _roundPrice(
-      complementBaseTotalTtc * option1.coefficient / 100 / 12,
-    );
-  }
-
-  final option = getContractComplementOption(optionIndex);
+double calculateOptionTheoreticalMonthlyHt(int optionIndex) {
+  final monthlyCoefficient = getContractComplementOption(1).coefficient;
+  final optionCoefficient = optionIndex == 1
+      ? 100.0
+      : getContractComplementOption(optionIndex).coefficient;
   return _roundPrice(
-    calculateOptionTheoreticalMonthlyTtc(1) * option.coefficient / 100,
+    complementBaseTotalHt *
+        monthlyCoefficient /
+        100 /
+        12 *
+        optionCoefficient /
+        100,
   );
 }
 
-double calculateDisplayedOptionSingleTtc(int optionIndex) {
+double calculateDisplayedOptionSingleHt(int optionIndex) {
   final option = getContractComplementOption(optionIndex);
-  return option.actualSinglePriceTtc ??
-      calculateOptionTheoreticalSingleTtc(optionIndex);
+  return option.actualSinglePriceHt ??
+      calculateOptionTheoreticalSingleHt(optionIndex);
 }
 
-double calculateDisplayedOptionMonthlyTtc(int optionIndex) {
+double calculateDisplayedOptionMonthlyHt(int optionIndex) {
   final option = getContractComplementOption(optionIndex);
-  return option.actualMonthlyPriceTtc ??
-      calculateOptionTheoreticalMonthlyTtc(optionIndex);
+  return option.actualMonthlyPriceHt ??
+      calculateOptionTheoreticalMonthlyHt(optionIndex);
+}
+
+double calculatePriceTtc(double priceHt) {
+  return _roundPrice(priceHt * (1 + customTva / 100));
 }
 
 void recomputeContractPriceTotals() {

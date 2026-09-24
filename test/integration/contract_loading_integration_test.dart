@@ -69,6 +69,14 @@ void main() {
             'hasAstreinte': true,
             'hasCustomTva': true,
             'montantAstreinte': 50.0,
+            'contractComplement': {
+              'option2': {
+                'title': 'Priorité',
+                'coefficient': 125,
+                'actualSinglePriceTtc': 1375,
+                'actualMonthlyPriceTtc': 137.5,
+              },
+            },
             'tauxHoraire': 100.0,
             'selectedCalendar': {
               'Centrale frigorifique': {
@@ -123,6 +131,8 @@ void main() {
         expect(app.montantHTNotifier.value, 1200);
         expect(app.totalHTNotifier.value, 1200);
         expect(app.montantTTCNotifier.value, 1320);
+        expect(app.contractComplement.option2.actualSinglePriceHt, 1250);
+        expect(app.contractComplement.option2.actualMonthlyPriceHt, 125);
         expect(app.variablesContrat.containsKey('hasAstreinte'), isFalse);
         expect(app.variablesContrat.containsKey('montantAstreinte'), isFalse);
         expect(app.oldContractPaths, hasLength(1));

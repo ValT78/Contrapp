@@ -1540,7 +1540,7 @@ pw.Widget _buildPricingLabel(
   _PdfTemplateStyles styles,
 ) {
   return pw.Container(
-    height: 39,
+    height: 47,
     color: _picquetteMediumBlue,
     alignment: pw.Alignment.center,
     child: pw.Column(
@@ -1562,19 +1562,17 @@ pw.Widget _buildPricingChoice(
   required bool monthly,
   required _PdfTemplateStyles styles,
 }) {
-  final monthlyHt = _priceTtcToHt(
-    calculateDisplayedOptionMonthlyTtc(optionIndex),
-  );
-  final annualHt = _priceTtcToHt(
-    calculateDisplayedOptionSingleTtc(optionIndex),
-  );
+  final monthlyHt = calculateDisplayedOptionMonthlyHt(optionIndex);
+  final annualHt = calculateDisplayedOptionSingleHt(optionIndex);
   final primaryPrice = monthly ? monthlyHt : annualHt;
+  final primaryPriceTtc = calculatePriceTtc(primaryPrice);
   final secondaryPrice = monthly ? monthlyHt * 12 : annualHt / 12;
   final primaryUnit = monthly ? '€ HT / mois' : '€ HT / an';
+  final ttcUnit = monthly ? '€ TTC / mois' : '€ TTC / an';
   final secondaryUnit = monthly ? '€ HT / an' : '€ HT / mois';
 
   return pw.Container(
-    height: 39,
+    height: 47,
     color: _picquetteLightBlue,
     padding: const pw.EdgeInsets.symmetric(horizontal: 8),
     child: pw.Row(
@@ -1596,12 +1594,17 @@ pw.Widget _buildPricingChoice(
               pw.Text(
                 '${formatEuroAmount(primaryPrice)} $primaryUnit',
                 textAlign: pw.TextAlign.right,
-                style: styles.bold.copyWith(fontSize: 7.15),
+                style: styles.bold.copyWith(fontSize: 6.8),
+              ),
+              pw.Text(
+                '${formatEuroAmount(primaryPriceTtc)} $ttcUnit',
+                textAlign: pw.TextAlign.right,
+                style: styles.bold.copyWith(fontSize: 6.8),
               ),
               pw.Text(
                 'soit ${formatEuroAmount(secondaryPrice)} $secondaryUnit',
                 textAlign: pw.TextAlign.right,
-                style: styles.italic.copyWith(fontSize: 5.6),
+                style: styles.italic.copyWith(fontSize: 5.2),
               ),
             ],
           ),
@@ -1609,13 +1612,6 @@ pw.Widget _buildPricingChoice(
       ],
     ),
   );
-}
-
-double _priceTtcToHt(double priceTtc) {
-  // Les montants métier sont TTC ; le tableau final les présente hors taxes.
-  // Aucun arrondi intermédiaire n'est appliqué pour conserver le calcul source.
-  final tvaFactor = 1 + customTva / 100;
-  return tvaFactor == 0 ? priceTtc : priceTtc / tvaFactor;
 }
 
 pw.Widget _buildFinalSignatureBox(

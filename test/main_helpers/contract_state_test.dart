@@ -88,12 +88,12 @@ void main() {
       );
       app.recomputeContractPriceTotals();
 
-      expect(app.calculateOptionTheoreticalSingleTtc(1), 1200);
-      expect(app.calculateOptionTheoreticalSingleTtc(2), 1500);
-      expect(app.calculateOptionTheoreticalSingleTtc(3), 1800);
-      expect(app.calculateOptionTheoreticalMonthlyTtc(1), 110);
-      expect(app.calculateOptionTheoreticalMonthlyTtc(2), 137.5);
-      expect(app.calculateOptionTheoreticalMonthlyTtc(3), 165);
+      expect(app.calculateOptionTheoreticalSingleHt(1), 1000);
+      expect(app.calculateOptionTheoreticalSingleHt(2), 1250);
+      expect(app.calculateOptionTheoreticalSingleHt(3), 1500);
+      expect(app.calculateOptionTheoreticalMonthlyHt(1), 91.67);
+      expect(app.calculateOptionTheoreticalMonthlyHt(2), 114.58);
+      expect(app.calculateOptionTheoreticalMonthlyHt(3), 137.5);
     });
 
     test('actual option prices override display only', () {
@@ -103,15 +103,16 @@ void main() {
         option2: ComplementOption(
           title: 'Priorité',
           coefficient: 125,
-          actualSinglePriceTtc: 1499,
-          actualMonthlyPriceTtc: 139,
+          actualSinglePriceHt: 1499,
+          actualMonthlyPriceHt: 139,
         ),
       );
 
-      expect(app.calculateOptionTheoreticalSingleTtc(2), 1500);
-      expect(app.calculateOptionTheoreticalMonthlyTtc(2), 125);
-      expect(app.calculateDisplayedOptionSingleTtc(2), 1499);
-      expect(app.calculateDisplayedOptionMonthlyTtc(2), 139);
+      expect(app.calculateOptionTheoreticalSingleHt(2), 1250);
+      expect(app.calculateOptionTheoreticalMonthlyHt(2), 104.17);
+      expect(app.calculateDisplayedOptionSingleHt(2), 1499);
+      expect(app.calculateDisplayedOptionMonthlyHt(2), 139);
+      expect(app.calculatePriceTtc(1499), 1798.8);
       expect(app.complementBaseTotalTtc, 1200);
     });
 

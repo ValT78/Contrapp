@@ -24,6 +24,8 @@ le dossier courant.
   aussi bien la virgule que le point et ne sont affichées que si nécessaire.
 - La mensualisation de l'option 1 applique son coefficient au tarif de base ;
   les options 2 et 3 appliquent leur coefficient par rapport à l'option 1.
+- Les options sont saisies et calculées en HT ; leur montant TTC est dérivé
+  du taux de TVA du contrat.
 - Le nombre de visites attendu d'un équipement est le maximum de ses machines.
 - Les champs métier peuvent rester vides et les noms en double sont autorisés.
 - Les anciennes données d'astreinte sont tolérées au chargement, ignorées puis

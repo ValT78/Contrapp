@@ -9,8 +9,8 @@ void main() {
         option1: ComplementOption(
           title: 'Base',
           coefficient: 110,
-          actualSinglePriceTtc: 900,
-          actualMonthlyPriceTtc: 80,
+          actualSinglePriceHt: 900,
+          actualMonthlyPriceHt: 80,
         ),
       );
 
@@ -20,8 +20,8 @@ void main() {
       expect(rebuilt.services.single.priceHt, 45.5);
       expect(rebuilt.option1.title, 'Base');
       expect(rebuilt.option1.coefficient, 110);
-      expect(rebuilt.option1.actualSinglePriceTtc, 900);
-      expect(rebuilt.option1.actualMonthlyPriceTtc, 80);
+      expect(rebuilt.option1.actualSinglePriceHt, 900);
+      expect(rebuilt.option1.actualMonthlyPriceHt, 80);
     });
 
     test('missing options receive the commercial defaults', () {
@@ -48,16 +48,16 @@ void main() {
         ],
         'option1': {
           'coefficient': '-25',
-          'actualSinglePriceTtc': '-1',
-          'actualMonthlyPriceTtc': '',
+          'actualSinglePriceHt': '-1',
+          'actualMonthlyPriceHt': '',
         },
       });
 
       expect(complement.services.first.priceHt, 12.5);
       expect(complement.services.last.priceHt, 0);
       expect(complement.option1.coefficient, 0);
-      expect(complement.option1.actualSinglePriceTtc, 0);
-      expect(complement.option1.actualMonthlyPriceTtc, isNull);
+      expect(complement.option1.actualSinglePriceHt, 0);
+      expect(complement.option1.actualMonthlyPriceHt, isNull);
     });
 
     test('later assignments cannot introduce negative prices or coefficients',
@@ -66,19 +66,39 @@ void main() {
       final option = ComplementOption(
         title: 'Essentiel',
         coefficient: 100,
-        actualSinglePriceTtc: 120,
-        actualMonthlyPriceTtc: 12,
+        actualSinglePriceHt: 120,
+        actualMonthlyPriceHt: 12,
       );
 
       service.priceHt = -1;
       option.coefficient = -1;
-      option.actualSinglePriceTtc = -1;
-      option.actualMonthlyPriceTtc = -1;
+      option.actualSinglePriceHt = -1;
+      option.actualMonthlyPriceHt = -1;
 
       expect(service.priceHt, 0);
       expect(option.coefficient, 0);
-      expect(option.actualSinglePriceTtc, 0);
-      expect(option.actualMonthlyPriceTtc, 0);
+      expect(option.actualSinglePriceHt, 0);
+      expect(option.actualMonthlyPriceHt, 0);
+    });
+
+    test('legacy TTC prices are migrated to HT with the contract VAT', () {
+      final complement = ContractComplement.fromJson(
+        {
+          'option1': {
+            'actualSinglePriceTtc': 1200,
+            'actualMonthlyPriceTtc': 120,
+          },
+        },
+        legacyTvaRate: 20,
+      );
+
+      expect(complement.option1.actualSinglePriceHt, 1000);
+      expect(complement.option1.actualMonthlyPriceHt, 100);
+      expect(complement.toJson()['option1'], contains('actualSinglePriceHt'));
+      expect(
+        complement.toJson()['option1'],
+        isNot(contains('actualSinglePriceTtc')),
+      );
     });
 
     test('displayable services retain name-only and price-only lines', () {

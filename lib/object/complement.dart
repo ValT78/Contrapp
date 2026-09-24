@@ -25,6 +25,10 @@ double? _readNullableDouble(dynamic rawValue) {
   return _readDouble(rawValue);
 }
 
+double _roundMoney(double value) {
+  return double.parse(value.toStringAsFixed(2));
+}
+
 class ContractComplement {
   ContractComplement({
     List<ComplementService>? services,
@@ -41,7 +45,10 @@ class ContractComplement {
   final ComplementOption option2;
   final ComplementOption option3;
 
-  factory ContractComplement.fromJson(dynamic json) {
+  factory ContractComplement.fromJson(
+    dynamic json, {
+    double legacyTvaRate = 20.0,
+  }) {
     if (json is! Map) {
       return ContractComplement();
     }
@@ -60,16 +67,19 @@ class ContractComplement {
         json['option1'],
         fallbackTitle: 'Essentiel',
         fallbackCoefficient: 100.0,
+        legacyTvaRate: legacyTvaRate,
       ),
       option2: ComplementOption.fromJson(
         json['option2'],
         fallbackTitle: 'Priorité',
         fallbackCoefficient: 100.0,
+        legacyTvaRate: legacyTvaRate,
       ),
       option3: ComplementOption.fromJson(
         json['option3'],
         fallbackTitle: 'Performance',
         fallbackCoefficient: 100.0,
+        legacyTvaRate: legacyTvaRate,
       ),
     );
   }
@@ -140,18 +150,18 @@ class ComplementOption {
   ComplementOption({
     required this.title,
     double coefficient = 100.0,
-    double? actualSinglePriceTtc,
-    double? actualMonthlyPriceTtc,
+    double? actualSinglePriceHt,
+    double? actualMonthlyPriceHt,
   })  : _coefficient = coefficient.clamp(0, double.infinity).toDouble(),
-        _actualSinglePriceTtc =
-            actualSinglePriceTtc?.clamp(0, double.infinity).toDouble(),
-        _actualMonthlyPriceTtc =
-            actualMonthlyPriceTtc?.clamp(0, double.infinity).toDouble();
+        _actualSinglePriceHt =
+            actualSinglePriceHt?.clamp(0, double.infinity).toDouble(),
+        _actualMonthlyPriceHt =
+            actualMonthlyPriceHt?.clamp(0, double.infinity).toDouble();
 
   String title;
   double _coefficient;
-  double? _actualSinglePriceTtc;
-  double? _actualMonthlyPriceTtc;
+  double? _actualSinglePriceHt;
+  double? _actualMonthlyPriceHt;
 
   double get coefficient => _coefficient;
 
@@ -159,16 +169,16 @@ class ComplementOption {
     _coefficient = value.clamp(0, double.infinity).toDouble();
   }
 
-  double? get actualSinglePriceTtc => _actualSinglePriceTtc;
+  double? get actualSinglePriceHt => _actualSinglePriceHt;
 
-  set actualSinglePriceTtc(double? value) {
-    _actualSinglePriceTtc = value?.clamp(0, double.infinity).toDouble();
+  set actualSinglePriceHt(double? value) {
+    _actualSinglePriceHt = value?.clamp(0, double.infinity).toDouble();
   }
 
-  double? get actualMonthlyPriceTtc => _actualMonthlyPriceTtc;
+  double? get actualMonthlyPriceHt => _actualMonthlyPriceHt;
 
-  set actualMonthlyPriceTtc(double? value) {
-    _actualMonthlyPriceTtc = value?.clamp(0, double.infinity).toDouble();
+  set actualMonthlyPriceHt(double? value) {
+    _actualMonthlyPriceHt = value?.clamp(0, double.infinity).toDouble();
   }
 
   factory ComplementOption.option1() {
@@ -187,6 +197,7 @@ class ComplementOption {
     dynamic json, {
     required String fallbackTitle,
     required double fallbackCoefficient,
+    double legacyTvaRate = 20.0,
   }) {
     if (json is! Map) {
       return ComplementOption(
@@ -195,14 +206,30 @@ class ComplementOption {
       );
     }
 
+    // Les premières versions sauvegardaient les prix réels en TTC. Lors de la
+    // lecture, on les convertit une seule fois en HT avec la TVA du contrat.
+    final tvaFactor = 1 + legacyTvaRate.clamp(0, double.infinity) / 100;
+    final legacySinglePriceTtc =
+        _readNullableDouble(json['actualSinglePriceTtc']);
+    final legacyMonthlyPriceTtc =
+        _readNullableDouble(json['actualMonthlyPriceTtc']);
+
     return ComplementOption(
       title: json['title']?.toString() ?? fallbackTitle,
       coefficient: _readDouble(
         json['coefficient'],
         defaultValue: fallbackCoefficient,
       ),
-      actualSinglePriceTtc: _readNullableDouble(json['actualSinglePriceTtc']),
-      actualMonthlyPriceTtc: _readNullableDouble(json['actualMonthlyPriceTtc']),
+      actualSinglePriceHt: json.containsKey('actualSinglePriceHt')
+          ? _readNullableDouble(json['actualSinglePriceHt'])
+          : legacySinglePriceTtc == null
+              ? null
+              : _roundMoney(legacySinglePriceTtc / tvaFactor),
+      actualMonthlyPriceHt: json.containsKey('actualMonthlyPriceHt')
+          ? _readNullableDouble(json['actualMonthlyPriceHt'])
+          : legacyMonthlyPriceTtc == null
+              ? null
+              : _roundMoney(legacyMonthlyPriceTtc / tvaFactor),
     );
   }
 
@@ -210,8 +237,8 @@ class ComplementOption {
     return {
       'title': title,
       'coefficient': coefficient,
-      'actualSinglePriceTtc': actualSinglePriceTtc,
-      'actualMonthlyPriceTtc': actualMonthlyPriceTtc,
+      'actualSinglePriceHt': actualSinglePriceHt,
+      'actualMonthlyPriceHt': actualMonthlyPriceHt,
     };
   }
 }
