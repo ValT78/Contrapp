@@ -28,75 +28,39 @@
 
 
 
-# Contrat de Maintenance N°SAV{{ numeroContrat }}
-
-
-Entre
-
-
- 
-**Ets PICQUETTE**
-
-**{{ adressePrestataire }}**
-
-
-
-
-ci-après désigné: Ets PICQUETTE
-
-et
-
-
-
-
-**{{ entreprise }}**
-
-**{{ adresse1 }}**
-
-**{{ adresse2 }}**
-
-
-
-ci-après désigné: le client
-
-
-
-Concernant
-
-
+{{ marque_couverture | FROID &<br>CLIMATISATION | CONTRAT PRO }}
+{{ titre_couverture | CONTRAT DE MAINTENANCE | N°SAV{{ numeroContrat }}<br>Date du contrat : {{ date }} }}
+{{ deux_cadres | Entre<br>**Ets PICQUETTE**<br>**{{ adressePrestataire }}**<br><br>ci-après désigné : Ets PICQUETTE | et<br>**{{ entreprise }}**<br>**{{ adresse1 }}**<br>**{{ adresse2 }}**<br>ci-après désigné : le client<br>Concernant }}
 
 # Installation frigorifique
-{{ saut_de_page }}
+
 # Matériel concerné
 
 {{ equipements }}
 
+{{ saut_de_page }}
+
 # Descriptif des opérations de maintenance
-
-
 
 Le présent contrat a pour but d’assurer l’entretien périodique et de vérifier le bon fonctionnement des équipements. Il vise à limiter au maximum les risques de pannes sans toutefois prétendre les éliminer totalement.
 
+Les prestations générales de révision de maintenance consistent à effectuer les travaux suivants :
 
-
-Les prestations générales de révision de maintenance consistent à effectuer les travaux suivants : 
-
--	Nettoyage des parties de fonctionnelles
-
--	Contrôle des fonctions des installations
-
--	Etablissement du certificat d’étanchéité
-
+- Nettoyage des parties fonctionnelles
+- Contrôle des fonctions des installations
+- Établissement du certificat d’étanchéité
 
 {{ operations }}
 
-Dans le cadre de l’intervention d’entretien si une défectuosité est repérée par le technicien des Ets PICQUETTE et nécessite le remplacement d’une pièce une offre sera transmise au client pour approbation. (Exemple : réparations de fuites, recharge en gaz, vidange huile, pièce de rechange)
-{{ saut_de_page }}
+Dans le cadre de l’intervention d’entretien, si une défectuosité est repérée par le technicien des Ets PICQUETTE et nécessite le remplacement d’une pièce, une offre sera transmise au client pour approbation. Exemples : réparation de fuite, recharge en gaz, vidange d’huile ou pièce de rechange.
+
 # Calendrier prévisionnel des visites
 
 {{ calendrier }}
+
 {{ saut_de_page }}
-# Condition générales de vente
+
+## Conditions générales de vente
 
 
 **ARTICLE I - LES PARTIES**
@@ -135,8 +99,6 @@ Le Prestataire s’engage à effectuer les visites de maintenance selon le « Ca
 **B – DÉPANNAGES**
 
 Le Prestataire s'engage à intervenir ou à faire intervenir sur les installations frigorifiques dans un délai de 12 heures ouvrées (de 8H à 12H et de 14H à 18H hors weekend et jours fériés) suivant l'appel téléphonique. Ainsi, pour un appel reçu avant 10h, l'intervention aura lieu au plus tard en fin d'après-midi et pour un appel reçu après 16h, au plus tard le lendemain matin.
-
-Dans l'éventualité où le Client souscrit l'option astreinte, le Prestataire s'engage à intervenir sur les installations frigorifiques dans les 6 heures ouvrées pour le froid positif et 4 heures pour le froid négatif et ce 24h/24 et 7jours/7.
 
 Les frais de main-d'œuvre et de transport provoqués par ces dépannages ne sont pas compris dans le présent contrat.
 
@@ -496,56 +458,20 @@ Toutes contestations pouvant survenir lors de l'interprétation ou de l'exécuti
 {{ annexe_texte }}
 {{ pieces_jointes }}
 {{ saut_de_page }}
+{{ detail_prix }}
+# Tableau comparatif de nos offres
+{{ tableau_offres }}
+| Prestations | Picquette Essentiel | Picquette Priorité | Picquette Performance |
+| --- | --- | --- | --- |
+| **Délai d’intervention**<br>Du lundi au vendredi<br>de 7h30 à 17h30 | :inclus:<br>Aucune garantie<br>contractuelle de délai | :inclus:<br>**Garantie sous**<br>**48 heures*** | :inclus:<br>**Garantie sous**<br>**24 heures*** |
+| **Portail client :**<br>suivi, factures et<br>rapports d’intervention | :non_inclus: | :inclus:<br>**Accès complet**<br>**portail client** | :inclus:<br>**Accès complet**<br>**portail client** |
+| **Priorisation des**<br>**demandes générales**<br>(Devis, documents,<br>infos...) | :non_inclus: | :inclus:<br>**Prioritaire** | :inclus:<br>**Prioritaire** |
+| **Technicien**<br>**référent dédié** | :non_inclus: | :non_inclus: | :vide:<br>**Amélioration du suivi**<br>des installations<br>(assistance et technique) |
+| **Réunion annuelle**<br>de suivi en<br>visioconférence | :non_inclus: | :non_inclus: | :inclus: |
+| **Pièces**<br>**détachées SAV** | :non_inclus: | :non_inclus: | :inclus:<br>- 10 % sur la fourniture des<br>pièces détachées SAV<br>(hors fluides frigorigènes). |
+{{ /tableau_offres }}
+{{ note_offres | * Les délais d’intervention garantis s’appliquent aux demandes qualifiées d’urgentes par nos services, notamment en cas d’arrêt total d’installation, de risque pour la sécurité des personnes ou des biens, ou de situation susceptible d’entrainer une interruption significative de l’activité du client. }}
 # Tarifs et signatures
-
-
-
-<u>Durée du contrat :</u>
-
-
--	{{ dureeContrat }}
-
-
-<u>Périodicité :</u>
-
- 
--	Suivre la catégorie « Planning Prévisionnel des visites » 
-		
-
-<u>Dépannage :</u>
-
-
-{{ astreinte_texte | Accès au service de dépannage 24h/24 et 7j/7 | Pas d'astreinte }}
-
-
-<u>Montant du contrat d’entretien :</u>
-
-
-{{ complement_pricing }}
-
-
-{{ cadres | {{ entreprise }} | Ets PICQUETTE | {{ adresse1 }} | {{ adressePrestataire }} | {{ adresse2 }} }}
-
-
-
-{{ ligne | Date: ............................. | Date : {{ date }} }}
-
-
-Signature : {{ nomSignataire }}
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-Validité de l’offre : 3 mois
+{{ tarifs_offres | **Paiement Mensuel**<br>12 mensualités<br>Facturation mensuelle | **Paiement Annuel**<br>Paiement comptant à la<br>signature du contrat | Essentiel | Priorité | Performance }}
+{{ conditions_offres | **Durée du contrat :** {{ dureeContrat }}. **Périodicité :** Suivre le « Calendrier prévisionnel des visites ». }}
+{{ signatures }}
